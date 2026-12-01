@@ -171,7 +171,55 @@ function showResult(r) {
   const modeName = { natural: "Tự nhiên", modern: "Hiện đại", vivid: "Rực rỡ" }[r.mode];
   $("meta").textContent = `Hoàn tất trong ${r.seconds}s · ${r.width}×${r.height} px · ${modeName} · ${r.strength.toFixed(2)}× · ${r.model}`;
   $("res-color").onload = () => sweep($("result-compare"));
+  resetFeedback();
 }
+
+/* ---------- Feedback ---------- */
+const fbForm = $("feedback");
+
+function fbStatus(text, error = false) {
+  $("fb-status").textContent = text;
+  $("fb-status").classList.toggle("err", error);
+}
+
+function resetFeedback() {
+  fbForm.reset();
+  $("fb-areas").hidden = true;
+  $("fb-submit").disabled = true;
+  fbStatus("");
+}
+
+fbForm.addEventListener("change", () => {
+  const rating = fbForm.querySelector("input[name=rating]:checked");
+  $("fb-areas").hidden = !rating || rating.value === "yes";
+  $("fb-submit").disabled = !rating;
+  fbStatus("");
+});
+
+fbForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const rating = fbForm.querySelector("input[name=rating]:checked");
+  if (!rating || !lastResult) return;
+  const id = lastResult.id;
+  const form = new FormData();
+  form.append("result_id", id);
+  form.append("rating", rating.value);
+  form.append("areas", rating.value === "yes" ? "" : [...fbForm.querySelectorAll("input[name=area]:checked")].map((a) => a.value).join(","));
+  form.append("consent", $("fb-consent").checked);
+  $("fb-submit").disabled = true;
+  try {
+    const res = await fetch("/api/feedback", { method: "POST", body: form });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || "Chưa gửi được đánh giá.");
+    if (lastResult.id !== id) return;
+    const asked = $("fb-consent").checked;
+    fbStatus(asked && !body.images_saved ? "Đã ghi câu trả lời. Ảnh đã hết hạn nên không lưu được." : "Cảm ơn bạn, đã ghi lại.");
+  } catch (err) {
+    if (lastResult.id !== id) return;
+    fbStatus(err.message, true);
+    $("fb-submit").disabled = false;
+  }
+});
 
 /* ---------- Download comparison & lightbox ---------- */
 function loadImg(src) {

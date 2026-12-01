@@ -1,10 +1,15 @@
 """Web server for Sắc Việt: the site in web/ plus a small JSON API on top of the colourisation engines.
 
 Run: python server.py --open-browser
+     python server.py --share          # also open a public Cloudflare link for friends
 """
 import argparse
 import io
+import json
 import math
+import os
+import re
+import shutil
 import threading
 import time
 import uuid
@@ -19,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 
 import demo as legacy_demo
+import share
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -28,6 +34,8 @@ MAX_SIDE = 2400
 MAX_PIXELS = legacy_demo.MAX_IMAGE_PIXELS   # 40 megapixels, same limit as the Gradio demo
 MODES = {"natural", "modern", "vivid"}
 RESULT_TTL_SECONDS = 3600
+RATINGS = {"yes", "ok", "no"}                 # đúng rồi / cũng được / chưa đúng
+AREAS = ("sky", "plants", "skin", "clothes", "bleeding", "other")
 
 # Only greyscale archive photos are listed; captions describe what is visible (no names or dates
 # are asserted because the sample files carry no verified provenance).
@@ -46,17 +54,25 @@ def release_gpu():
         torch.cuda.empty_cache()
 
 
-def create_app(engines, output_dir):
+def create_app(engines, output_dir, feedback_dir=None, password=None):
     output_dir.mkdir(parents=True, exist_ok=True)
+    feedback_dir = feedback_dir or output_dir / "feedback"
+    recent = {}       # result id -> how it was made; the server, not the browser, is the source of these facts
     default_key = "vietcolornet" if "vietcolornet" in engines else next(iter(engines))
     lock = threading.Lock()
+    feedback_lock = threading.Lock()    # separate, so a rating never waits for a running colourisation
     app = FastAPI(title="Sắc Việt", docs_url=None, redoc_url=None, openapi_url=None)
+    if password:
+        share.require_password(app, password)
 
     def cleanup():
         cutoff = time.time() - RESULT_TTL_SECONDS
         for path in output_dir.glob("web_*.png"):
             if path.stat().st_mtime < cutoff:
                 path.unlink(missing_ok=True)
+        for token, info in list(recent.items()):
+            if info["created"] < cutoff:
+                recent.pop(token, None)
 
     def run(image, mode, strength, model_key):
         item = engines[model_key] if model_key else engines[default_key]
@@ -69,7 +85,9 @@ def create_app(engines, output_dir):
         token = uuid.uuid4().hex[:12]
         gray.save(output_dir / f"web_{token}_gray.png", optimize=True)
         result.save(output_dir / f"web_{token}_color.png", optimize=True)
-        return {"gray": f"/results/web_{token}_gray.png", "color": f"/results/web_{token}_color.png",
+        recent[token] = {"created": time.time(), "model": model_key or default_key, "mode": mode, "strength": strength,
+                         "width": image.width, "height": image.height}
+        return {"id": token, "gray": f"/results/web_{token}_gray.png", "color": f"/results/web_{token}_color.png",
                 "seconds": round(elapsed, 2), "width": image.width, "height": image.height,
                 "model": item["label"], "mode": mode, "strength": strength}
 
@@ -117,6 +135,41 @@ def create_app(engines, output_dir):
         cleanup()
         return run(prepare(raw), mode, strength, model)
 
+    @app.post("/api/feedback")
+    def feedback(result_id: str = Form(...), rating: str = Form(...), areas: str = Form(""),
+                 consent: bool = Form(False)):
+        """Store one rating per result. Images are copied only with consent; sending again replaces the answer."""
+        info = recent.get(result_id)
+        if info is None or not re.fullmatch(r"[0-9a-f]{12}", result_id):
+            raise HTTPException(404, "Kết quả này đã hết hạn. Hãy tô màu lại rồi đánh giá.")
+        if rating not in RATINGS:
+            raise HTTPException(400, "Câu trả lời không hợp lệ.")
+        chosen = {part for part in areas.split(",") if part}
+        if not chosen <= set(AREAS):
+            raise HTTPException(400, "Vùng được chọn không hợp lệ.")
+        records, images = feedback_dir / "records", feedback_dir / "images"
+        records.mkdir(parents=True, exist_ok=True)
+        names = [f"{result_id}_gray.png", f"{result_id}_color.png"]
+        saved = False
+        with feedback_lock:
+            if consent and all((output_dir / f"web_{name}").is_file() for name in names):
+                images.mkdir(exist_ok=True)
+                for name in names:
+                    shutil.copyfile(output_dir / f"web_{name}", images / name)
+                saved = True
+            elif not consent:
+                for name in names:                       # consent withdrawn on a second submission
+                    (images / name).unlink(missing_ok=True)
+            else:
+                saved = all((images / name).is_file() for name in names)
+            record = {"id": result_id, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "rating": rating,
+                      "areas": [] if rating == "yes" else [area for area in AREAS if area in chosen],
+                      "consent": consent, "images_saved": saved,
+                      **{key: value for key, value in info.items() if key != "created"}}
+            (records / f"{result_id}.json").write_text(json.dumps(record, ensure_ascii=False, indent=1),
+                                                       encoding="utf-8")
+        return {"ok": True, "images_saved": saved}
+
     @app.get("/api/example/{name}")
     def example(name: str, mode: str = "modern"):
         """Colourised example, cached so the landing page does not recompute it."""
@@ -155,12 +208,18 @@ def main():
     parser.add_argument("--selection", type=Path, default=ROOT / "outputs" / "reports" / "baseline_selection.json")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--output", type=Path, default=ROOT / "outputs" / "demo_outputs")
+    parser.add_argument("--feedback", type=Path, default=ROOT / "outputs" / "feedback")
     parser.add_argument("--device", choices=("cuda", "cpu"))
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--open-browser", action="store_true")
     parser.add_argument("--no-sam", action="store_true")
+    parser.add_argument("--share", action="store_true", help="open a public Cloudflare Quick Tunnel")
+    parser.add_argument("--password", default=os.environ.get("SACVIET_PASSWORD"),
+                        help="optional shared password; without it anyone who has the link can use the site")
     args = parser.parse_args()
+    if args.share and not share.find_cloudflared():          # fail before the slow model loading
+        parser.error("cloudflared is not installed: winget install --id Cloudflare.cloudflared")
 
     engines = legacy_demo.load_engines(args)
     if not engines:
@@ -171,7 +230,13 @@ def main():
     print(f"Sắc Việt web: {url}")
     if args.open_browser:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
-    uvicorn.run(create_app(engines, args.output), host=args.host, port=args.port, log_level="warning")
+    app = create_app(engines, args.output, args.feedback, args.password)
+    tunnel = share.start_tunnel(args.port, args.password) if args.share else None
+    try:
+        uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    finally:
+        if tunnel:
+            tunnel.terminate()
 
 
 if __name__ == "__main__":

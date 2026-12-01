@@ -49,6 +49,10 @@ Có thể bấm đúp `start_demo.bat` thay cho lệnh thứ hai. `--no-sam` t�
 
 Ba mô hình trong menu là **VietColorNet · Lịch sử** (mặc định khi có), **VietColorNet · Tươi** và **DDColor gốc**, cùng ba chế độ xử lý: Hiện đại (mặc định), Rực rỡ (màu đậm hơn) và Nguyên bản (chỉ chống lem). Ảnh kết quả giữ độ phân giải ảnh gốc, tối đa 40 megapixel.
 
+Dưới mỗi kết quả, người dùng có thể trả lời "Ảnh này đã tô đúng ý bạn chưa?" (đúng rồi, cũng được, chưa đúng) và chỉ ra vùng chưa ổn. Câu trả lời lưu ở `outputs/feedback/records/`; bản xám và bản màu chỉ được sao vào `outputs/feedback/images/` khi người dùng đồng ý. Dữ liệu này nằm trên máy chạy máy chủ, không được đưa lên git, và mô hình không tự học từ nó.
+
+**Chia sẻ cho người khác thử.** Cài [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) rồi chạy `python server.py --share` (hoặc bấm đúp `start_share.bat`). Chương trình mở một Cloudflare Quick Tunnel và in ra đường link. Mặc định không có mật khẩu, ai có link đều dùng được; muốn khóa thì thêm `--password` hoặc đặt biến `SACVIET_PASSWORD`. Link đổi sau mỗi lần chạy và chỉ hoạt động khi máy còn bật. Ảnh người khác tải lên đi qua Cloudflare đến máy bạn để xử lý. Cách này dành cho dùng thử ngắn, không phải để vận hành lâu dài.
+
 ## 2. Phương pháp
 
 ### 2.1 Bài toán

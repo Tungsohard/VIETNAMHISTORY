@@ -64,7 +64,7 @@
         <a class="btn primary" href="#studio">Thử với ảnh của bạn</a>
         <a class="btn ghost" href="#gallery">Xem ảnh mẫu</a>
       </div>
-      <p class="fineprint">Ảnh được xử lý ngay trên máy chủ này và xóa sau một giờ. Màu là bản dự đoán hợp lý, không phải màu lịch sử xác thực.</p>
+      <p class="fineprint">Ảnh được xử lý ngay trên máy chủ này; bản tạm được dọn sau một giờ, trừ khi bạn đồng ý cho lưu lại lúc đánh giá. Màu là bản dự đoán hợp lý, không phải màu lịch sử xác thực.</p>
     </div>
     <figure class="hero-demo">
       <div class="compare" id="hero-compare" data-label="Ảnh mẫu: xám và màu">
@@ -147,6 +147,33 @@
             <button class="btn ghost" id="dl-compare" type="button">Tải ảnh so sánh</button>
             <button class="btn ghost" id="zoom" type="button">Phóng to</button>
           </div>
+          <form class="feedback" id="feedback">
+            <fieldset>
+              <legend>Ảnh này đã tô đúng ý bạn chưa?</legend>
+              <div class="pills">
+                <label><input type="radio" name="rating" value="yes"><span>Đúng rồi</span></label>
+                <label><input type="radio" name="rating" value="ok"><span>Cũng được</span></label>
+                <label><input type="radio" name="rating" value="no"><span>Chưa đúng</span></label>
+              </div>
+            </fieldset>
+            <fieldset id="fb-areas" hidden>
+              <legend>Chỗ nào chưa ổn? (có thể chọn nhiều)</legend>
+              <div class="pills">
+                <label><input type="checkbox" name="area" value="sky"><span>Bầu trời</span></label>
+                <label><input type="checkbox" name="area" value="plants"><span>Cây cỏ</span></label>
+                <label><input type="checkbox" name="area" value="skin"><span>Da người</span></label>
+                <label><input type="checkbox" name="area" value="clothes"><span>Quần áo</span></label>
+                <label><input type="checkbox" name="area" value="bleeding"><span>Lem màu</span></label>
+                <label><input type="checkbox" name="area" value="other"><span>Khác</span></label>
+              </div>
+            </fieldset>
+            <label class="consent"><input type="checkbox" id="fb-consent">
+              <span>Cho phép lưu bản xám và bản màu của ảnh này để cải tiến hệ thống</span></label>
+            <div class="fb-send">
+              <button class="btn ghost" id="fb-submit" type="submit" disabled>Gửi đánh giá</button>
+              <span class="fb-status" id="fb-status" role="status"></span>
+            </div>
+          </form>
         </div>
       </div>
     </div>

@@ -160,6 +160,22 @@ img { max-width: 100%; display: block; }
 .meta { font-size: 13px; color: var(--ink-soft); margin: 12px 2px; line-height: 1.5; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Feedback */
+.feedback { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.feedback fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.feedback legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 8px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills label { position: relative; }
+.pills input { position: absolute; opacity: 0; pointer-events: none; }
+.pills span { display: block; padding: 7px 14px; border: 1.5px solid var(--line); border-radius: 99px; font-size: 14px; cursor: pointer; }
+.pills input:checked + span { border-color: var(--lacquer); background: color-mix(in srgb, var(--lacquer) 10%, transparent); font-weight: 600; }
+.pills input:focus-visible + span { outline: 3px solid var(--bronze); outline-offset: 2px; }
+.consent { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-soft); cursor: pointer; }
+.consent input { margin-top: 4px; accent-color: var(--lacquer); }
+.fb-send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fb-status { font-size: 13px; color: var(--jade); }
+.fb-status.err { color: var(--lacquer); }
+
 /* Gallery */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
 .card { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface);
