@@ -1,11 +1,11 @@
-"""Compare models on the held-out test sets: means with block-bootstrap 95% intervals, paired differences,
-block-permutation and Wilcoxon tests.
+"""So sánh các mô hình trên các tập test giữ lại: trung bình kèm khoảng tin cậy 95% bootstrap theo khối,
+hiệu theo cặp, kiểm định hoán vị theo khối và kiểm định Wilcoxon.
 
-Test images are made greyscale, coloured by each model and scored against the original colours. By default
-the raw network output is compared; --mode and --sam add the same post-processing for every model.
-Consecutive film frames are correlated, so the film set is resampled in blocks of 12 frames.
+Ảnh test được chuyển thành ảnh xám, tô màu bởi từng mô hình và chấm điểm so với màu gốc. Mặc định
+so sánh đầu ra thô của mạng; --mode và --sam thêm cùng một hậu xử lý cho mọi mô hình.
+Các khung phim liên tiếp có tương quan, nên tập phim được lấy mẫu lại theo khối 12 khung.
 
-Run: python scripts/evaluate/statistical_comparison.py historical=<checkpoint> ddcolor=@selection
+Chạy: python scripts/evaluate/statistical_comparison.py historical=<checkpoint> ddcolor=@selection
 """
 import argparse
 import json
@@ -30,7 +30,7 @@ SELECTION = ROOT / "outputs" / "reports" / "baseline_selection.json"
 
 
 class CachedSegmenter:
-    """Share SAM object maps between models: the greyscale input is identical for all of them."""
+    """Dùng chung bản đồ vật thể SAM giữa các mô hình: đầu vào xám giống hệt nhau với mọi mô hình."""
 
     def __init__(self, segmenter):
         self.segmenter, self.cache = segmenter, {}
@@ -43,14 +43,14 @@ class CachedSegmenter:
 
 
 def grey_input(rgb):
-    """The image as the model would receive an archival photo: luminance only, no colour."""
+    """Ảnh như mô hình sẽ nhận một tấm ảnh lưu trữ: chỉ có độ sáng, không có màu."""
     lab = cv2.cvtColor(rgb.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
     lab[..., 1:] = 0.0
     return np.rint(np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB), 0, 1) * 255).astype(np.uint8)
 
 
 def image_metrics(engine, rgb, mode=None):
-    """Per-image metrics of one model on one RGB uint8 image."""
+    """Các độ đo theo từng ảnh của một mô hình trên một ảnh RGB uint8."""
     result = np.asarray(engine.colorize_pil(Image.fromarray(grey_input(rgb)), 1.0, mode=mode))
     truth = cv2.cvtColor(rgb.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
     predicted = cv2.cvtColor(result.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
@@ -66,7 +66,7 @@ def image_metrics(engine, rgb, mode=None):
 
 
 def block_bootstrap(values, block, resamples, rng):
-    """Bootstrap distribution of the mean, resampling blocks of consecutive items."""
+    """Phân phối bootstrap của trung bình, lấy mẫu lại theo các khối phần tử liên tiếp."""
     n = len(values)
     blocks = [values[i:i + block] for i in range(0, n, block)]
     means = np.empty(resamples)
@@ -77,10 +77,10 @@ def block_bootstrap(values, block, resamples, rng):
 
 
 def block_permutation_p(diff, block, resamples, rng):
-    """Two-sided p-value for mean(diff) == 0, flipping the sign of whole blocks of consecutive items.
+    """p-value hai phía cho giả thuyết mean(diff) == 0, bằng cách đảo dấu cả các khối phần tử liên tiếp.
 
-    Wilcoxon treats consecutive film frames as independent and so overstates significance;
-    flipping blocks keeps the within-block correlation, like the block bootstrap interval.
+    Wilcoxon coi các khung phim liên tiếp là độc lập nên đánh giá quá cao ý nghĩa thống kê;
+    đảo dấu theo khối giữ được tương quan trong khối, giống khoảng tin cậy bootstrap theo khối.
     """
     sums = np.array([diff[i:i + block].sum() for i in range(0, len(diff), block)])
     observed = abs(sums.sum())
@@ -89,7 +89,7 @@ def block_permutation_p(diff, block, resamples, rng):
 
 
 def holm(p_values):
-    """Holm step-down adjusted p-values for a family of comparisons."""
+    """p-value đã hiệu chỉnh theo Holm (step-down) cho một họ các phép so sánh."""
     order = np.argsort(p_values)
     adjusted = np.empty(len(p_values))
     running = 0.0
@@ -180,7 +180,7 @@ def main():
                         stat["a_better_share"] = float((diff < 0).mean())
                     pair[m] = stat
                 entry["pairs"].append(pair)
-        for m in METRICS[:3]:  # Holm correction over all model pairs of one metric
+        for m in METRICS[:3]:  # Hiệu chỉnh Holm trên mọi cặp mô hình của một độ đo
             adjusted = holm(np.array([pair[m]["block_perm_p"] for pair in entry["pairs"]]))
             for pair, value in zip(entry["pairs"], adjusted):
                 pair[m]["block_perm_p_holm"] = float(value)

@@ -66,7 +66,7 @@ class ServerTests(unittest.TestCase):
 
     def test_pixel_limit_checked_from_the_header(self):
         old = server.MAX_PIXELS
-        server.MAX_PIXELS = 1000          # 40 x 30 = 1200 pixels is now too large
+        server.MAX_PIXELS = 1000          # 40 x 30 = 1200 điểm ảnh bây giờ là quá lớn
         try:
             reply = self.colorize()
         finally:
@@ -109,7 +109,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.saved_images(), [f"{result_id}_color.png", f"{result_id}_gray.png"])
         self.assertFalse(self.rate(result_id, rating="yes", consent="false").json()["images_saved"])
         self.assertEqual(self.saved_images(), [])
-        self.assertEqual(self.record(result_id)["areas"], [])          # "yes" has no wrong area
+        self.assertEqual(self.record(result_id)["areas"], [])          # "yes" không có vùng sai
 
     def test_bad_feedback_is_rejected(self):
         result_id = self.colorize().json()["id"]

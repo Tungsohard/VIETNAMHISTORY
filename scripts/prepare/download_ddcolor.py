@@ -1,4 +1,4 @@
-"""Download an official ImageNet-only DDColor checkpoint from its model author."""
+"""Tải checkpoint DDColor chính thức chỉ huấn luyện trên ImageNet từ tác giả mô hình."""
 import argparse
 import sys
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Create a manually reviewed, collection-disjoint historical still-image protocol."""
+"""Tạo giao thức ảnh tĩnh lịch sử đã được duyệt thủ công, các bộ sưu tập không giao nhau giữa các tập."""
 import argparse
 import csv
 import hashlib

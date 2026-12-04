@@ -1,9 +1,10 @@
-"""Fine-tune the "historical" model again with other seeds to see how much the result varies.
+"""Tinh chỉnh lại mô hình "historical" với các seed khác để xem kết quả dao động bao nhiêu.
 
-Every run starts from vietcolornet_vivid.pth and only the seed changes. Checkpoints go to
-checkpoints/runs/seed_<n>/ (use epoch_03.pth, as for the released model). An interrupted run is resumed.
+Mọi lần chạy đều bắt đầu từ vietcolornet_vivid.pth và chỉ đổi seed. Checkpoint được lưu vào
+checkpoints/runs/seed_<n>/ (dùng epoch_03.pth, như với mô hình đã phát hành). Lần chạy bị
+gián đoạn sẽ được tiếp tục.
 
-Run: python scripts/evaluate/seed_runs.py 1 2
+Chạy: python scripts/evaluate/seed_runs.py 1 2
 """
 import argparse
 import json
@@ -36,8 +37,8 @@ def main():
                    "--imagenet-manifest", str(ROOT / "data/processed/imagenet_targeted_v10.json"),
                    "--source-checkpoint", str(ROOT / "checkpoints/models/vietcolornet_vivid.pth"),
                    "--output", str(output)]
-        # best.pth exists as soon as the baseline is validated, so an interrupted run is resumed
-        # from its newest recovery checkpoint instead of being restarted or skipped.
+        # best.pth tồn tại ngay khi baseline được kiểm định, nên một lần chạy bị gián đoạn được tiếp tục
+        # từ checkpoint phục hồi mới nhất thay vì bị chạy lại từ đầu hoặc bị bỏ qua.
         for name in ("resume_latest.pth", "latest.pth"):
             if (output / name).exists():
                 command += ["--resume", str(output / name)]

@@ -1,4 +1,4 @@
-"""Adapter around the authors' unmodified DDColor implementation."""
+"""Bộ bọc quanh bản cài đặt DDColor gốc của tác giả, không chỉnh sửa."""
 import sys
 from pathlib import Path
 
@@ -18,7 +18,7 @@ except ImportError as exc:
 
 
 def neutral_lab_l_to_srgb(luminance):
-    """Convert normalized CIE L* to the neutral sRGB input expected by DDColor."""
+    """Đổi L* của CIE đã chuẩn hóa thành đầu vào sRGB trung tính mà DDColor yêu cầu."""
     l_star = (luminance + 1.0) * 50.0
     f = (l_star + 16.0) / 116.0
     linear = torch.where(l_star > 8.0, f.pow(3), l_star / 903.3)
@@ -46,7 +46,7 @@ class DDColorAdapter(nn.Module):
         )
 
     def forward(self, luminance):
-        # Official DDColor predicts CIE a*b* in approximately [-128, 128].
+        # DDColor chính thức dự đoán a*b* của CIE trong khoảng xấp xỉ [-128, 128].
         return self.model(neutral_lab_l_to_srgb(luminance)) / 128.0
 
     def load_official(self, checkpoint_path):

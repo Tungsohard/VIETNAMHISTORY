@@ -1,18 +1,18 @@
-"""Pre- and post-processing around the colorization network.
+"""Tiền xử lý và hậu xử lý quanh mạng tô màu.
 
-The pipeline is
+Quy trình gồm
 
-1. ``restore_luminance``: denoise, de-haze and sharpen the scanned L channel so
-   the network sees a cleaner input; the restored L is also the output L.
-2. ``refine_ab``: upsample the low-resolution ab prediction with edge-aware
-   filtering guided by the full-resolution L, then make colour uniform inside
-   SLIC superpixels whose borders follow object edges. Colour therefore stops
-   at the boundary between a person, an object and the sky instead of bleeding.
-3. ``modernize_ab``: remove the global colour cast (sepia/olive) estimated from
-   near-neutral pixels and lift chroma towards that of modern photographs.
+1. ``restore_luminance``: khử nhiễu, khử mờ sương và làm nét kênh L của ảnh scan để
+   mạng nhìn thấy đầu vào sạch hơn; L đã phục hồi cũng là L của ảnh kết quả.
+2. ``refine_ab``: phóng to ab dự đoán độ phân giải thấp bằng lọc nhận biết biên, dẫn
+   hướng bởi L ở độ phân giải đầy đủ, rồi làm màu đồng đều bên trong các siêu điểm ảnh
+   SLIC có ranh giới bám theo biên vật thể. Nhờ đó màu dừng lại ở ranh giới giữa người,
+   vật và bầu trời thay vì bị lem.
+3. ``modernize_ab``: bỏ ám màu toàn cục (sepia/ô-liu) ước lượng từ các điểm ảnh gần
+   trung tính và nâng độ đậm màu về mức của ảnh hiện đại.
 
-Every step is global or edge-driven; nothing is keyed to detected faces or to
-hand-picked colour ranges, so it cannot paint rectangular patches.
+Mọi bước đều mang tính toàn cục hoặc dựa trên biên; không bước nào gắn với khuôn mặt
+được nhận diện hay với các dải màu chọn tay, nên không thể tô ra các mảng hình chữ nhật.
 """
 import cv2
 import numpy as np
@@ -21,13 +21,13 @@ from skimage.segmentation import slic
 
 
 def estimate_noise(luminance):
-    """Robust noise sigma (L units) from the median absolute Laplacian response."""
+    """Độ lệch chuẩn nhiễu bền vững (đơn vị L) ước lượng từ trung vị đáp ứng Laplacian tuyệt đối."""
     laplacian = cv2.Laplacian(luminance.astype(np.float32), cv2.CV_32F)
     return float(np.median(np.abs(laplacian)) / 0.6745 / np.sqrt(20.0))
 
 
 def restore_luminance(luminance, strength=1.0):
-    """Return a cleaner L (0..100): adaptive denoise, contrast recovery, sharpening."""
+    """Trả về L sạch hơn (0..100): khử nhiễu thích ứng, phục hồi tương phản, làm nét."""
     if strength <= 0.0:
         return luminance
     L = luminance.astype(np.float32)
@@ -38,7 +38,7 @@ def restore_luminance(luminance, strength=1.0):
                                             templateWindowSize=7, searchWindowSize=21)
         L = denoised.astype(np.float32) / 2.55
 
-    # Faded scans: lift the black/white points, but keep shadow detail (hair, uniforms).
+    # Ảnh scan phai màu: kéo giãn điểm đen/trắng nhưng giữ chi tiết vùng tối (tóc, quân phục).
     low, high = np.percentile(L, (1.0, 99.5))
     if high - low > 10.0:
         stretched = np.clip((L - low) / (high - low) * 100.0, 0.0, 100.0)
@@ -55,7 +55,7 @@ def restore_luminance(luminance, strength=1.0):
 
 
 def guided_filter(guide, src, radius, eps):
-    """He et al. guided filter; ``guide`` in 0..1, ``src`` single channel."""
+    """Bộ lọc dẫn hướng của He và cộng sự; ``guide`` trong 0..1, ``src`` là một kênh."""
     size = (2 * radius + 1, 2 * radius + 1)
     mean_i = cv2.boxFilter(guide, -1, size)
     mean_p = cv2.boxFilter(src, -1, size)
@@ -72,10 +72,10 @@ def _segment_sums(labels, values, weights, count):
 
 
 def _segment_graph(labels, segment_l, count, sigma_l, segment_object=None):
-    """Sparse adjacency between touching superpixels, weighted by luminance similarity.
+    """Ma trận kề thưa giữa các siêu điểm ảnh chạm nhau, có trọng số theo độ giống về độ sáng.
 
-    With ``segment_object`` (object id per superpixel, -1 = not covered), superpixels
-    of two different objects are not connected, so colour never crosses an object border.
+    Với ``segment_object`` (id vật thể của từng siêu điểm ảnh, -1 = không được phủ), các siêu
+    điểm ảnh của hai vật thể khác nhau không được nối, nên màu không bao giờ vượt qua ranh giới vật thể.
     """
     pairs = np.concatenate([
         np.stack([labels[:, :-1].ravel(), labels[:, 1:].ravel()], axis=1),
@@ -93,17 +93,17 @@ def _segment_graph(labels, segment_l, count, sigma_l, segment_object=None):
 
 
 def refine_ab(luminance, ab_low, region_weight=0.65, sigma_l=6.0, iterations=20, objects=None):
-    """Upsample ab (Lab units) to ``luminance`` without colour bleeding across object edges.
+    """Phóng ab (đơn vị Lab) lên cỡ ``luminance`` mà không để màu lem qua biên vật thể.
 
-    A low-resolution prediction smears colour over a band around every edge whose
-    width grows with the upsampling factor. Pixels inside that band are treated as
-    unreliable; each superpixel takes its colour from its own reliable pixels, and
-    superpixels that have none (they hug an edge) borrow colour only from
-    neighbouring superpixels of similar brightness, never from across the edge.
+    Dự đoán độ phân giải thấp làm nhòe màu thành một dải quanh mọi biên, bề rộng tăng theo
+    hệ số phóng. Điểm ảnh trong dải đó bị coi là không tin cậy; mỗi siêu điểm ảnh lấy màu từ
+    các điểm ảnh tin cậy của chính nó, còn siêu điểm ảnh không có điểm nào như vậy (nằm sát
+    biên) chỉ mượn màu từ các siêu điểm ảnh lân cận có độ sáng tương tự, không bao giờ mượn
+    từ bên kia biên.
 
-    ``objects`` (object id per pixel from ``segmentation.ObjectSegmenter``, -1 where
-    uncovered) adds borders that luminance alone cannot see, e.g. grey hair against a
-    pale sky: superpixels are split along them and no colour is borrowed across them.
+    ``objects`` (id vật thể của từng điểm ảnh từ ``segmentation.ObjectSegmenter``, -1 nếu
+    không được phủ) thêm các ranh giới mà riêng độ sáng không nhìn thấy, ví dụ tóc bạc trên
+    nền trời nhạt: siêu điểm ảnh bị tách theo các ranh giới đó và không mượn màu qua chúng.
     """
     height, width = luminance.shape
     guide = (luminance / 100.0).astype(np.float32)
@@ -111,7 +111,7 @@ def refine_ab(luminance, ab_low, region_weight=0.65, sigma_l=6.0, iterations=20,
     if region_weight <= 0.0:
         return ab
 
-    # Work on a copy capped at ~1 MP so SLIC and the graph stay fast.
+    # Làm việc trên bản sao tối đa khoảng 1 triệu điểm ảnh để SLIC và đồ thị chạy nhanh.
     scale = min(1.0, 1000.0 / max(height, width))
     work_l = cv2.resize(luminance.astype(np.float32), None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     work_ab = cv2.resize(ab, (work_l.shape[1], work_l.shape[0]), interpolation=cv2.INTER_AREA)
@@ -121,7 +121,7 @@ def refine_ab(luminance, ab_low, region_weight=0.65, sigma_l=6.0, iterations=20,
     if objects is not None:
         work_objects = cv2.resize(objects.astype(np.int32), (work_l.shape[1], work_l.shape[0]),
                                   interpolation=cv2.INTER_NEAREST)
-        # Split every superpixel that straddles an object border.
+        # Tách mọi siêu điểm ảnh nằm vắt ngang một ranh giới vật thể.
         _, labels = np.unique(labels.astype(np.int64) * (int(work_objects.max()) + 2) + work_objects + 1,
                               return_inverse=True)
         labels = labels.reshape(work_l.shape)
@@ -131,8 +131,8 @@ def refine_ab(luminance, ab_low, region_weight=0.65, sigma_l=6.0, iterations=20,
     work_u8 = np.clip(work_l * 2.55, 0, 255).astype(np.uint8)
     edges = cv2.Canny(work_u8, 30, 90)
     if work_objects is not None:
-        # Inside a known object, texture (wrinkles, foliage, cloth folds) is not a border:
-        # keep only strong edges there and let SAM supply the object borders.
+        # Bên trong một vật thể đã biết, kết cấu (nếp nhăn, tán lá, nếp vải) không phải là biên:
+        # chỉ giữ các biên mạnh ở đó và để SAM cung cấp ranh giới vật thể.
         strong = cv2.Canny(work_u8, 80, 200)
         edges = np.where(work_objects >= 0, strong, edges)
         border = np.zeros(work_l.shape, dtype=bool)
@@ -163,17 +163,17 @@ def refine_ab(luminance, ab_low, region_weight=0.65, sigma_l=6.0, iterations=20,
         trust = np.maximum(anchor, 0.9 * (graph @ trust) / degree)
 
     region_ab = values[labels]
-    # Unreliable (near-edge) pixels take the region colour entirely; reliable ones keep texture.
+    # Điểm ảnh kém tin cậy (gần biên) lấy hoàn toàn màu của vùng; điểm ảnh tin cậy giữ kết cấu.
     mix = np.maximum(region_weight, 1.0 - confidence)[..., None]
     work_result = work_ab + mix * (region_ab - work_ab)
     result = cv2.resize(work_result.astype(np.float32), (width, height), interpolation=cv2.INTER_LINEAR)
-    # Snap the work-resolution region borders onto the full-resolution edges.
+    # Dán ranh giới vùng ở độ phân giải làm việc vào đúng các biên ở độ phân giải đầy đủ.
     radius = max(1, round(1.0 / scale))
     return np.stack([guided_filter(guide, result[..., c], radius, 1e-4) for c in range(2)], axis=-1)
 
 
 def modernize_ab(luminance, ab, vividness=0.5, target_chroma=17.0):
-    """Remove global cast and lift chroma towards modern-photo statistics (Lab units)."""
+    """Bỏ ám màu toàn cục và nâng độ đậm màu về thống kê của ảnh hiện đại (đơn vị Lab)."""
     if vividness <= 0.0:
         return ab
     chroma = np.hypot(ab[..., 0], ab[..., 1])
@@ -181,16 +181,16 @@ def modernize_ab(luminance, ab, vividness=0.5, target_chroma=17.0):
     pool = chroma[midtones] if midtones.any() else chroma.ravel()
     neutral = midtones & (chroma <= np.percentile(pool, 35))
     if neutral.sum() > 64:
-        # Pixels the model already sees as nearly grey should be grey; their mean is the cast.
-        # Only the part above a small tolerance is a cast, and it is removed from near-neutral
-        # areas (walls, sky, white cloth) so genuinely coloured regions keep their chroma.
+        # Điểm ảnh mà mô hình đã coi là gần xám thì nên là xám; giá trị trung bình của chúng chính là ám màu.
+        # Chỉ phần vượt một ngưỡng dung sai nhỏ mới là ám màu, và nó chỉ bị trừ ở các vùng gần trung tính
+        # (tường, bầu trời, vải trắng) để các vùng thật sự có màu giữ nguyên độ đậm màu.
         cast = ab[neutral].mean(axis=0)
         magnitude = float(np.hypot(*cast))
         excess = cast * max(0.0, 1.0 - 3.0 / max(magnitude, 1e-6))
         neutral_weight = np.clip((25.0 - chroma) / 15.0, 0.0, 1.0)
         removal = np.clip(vividness * 1.6, 0.0, 1.0) * neutral_weight * float(np.hypot(*excess))
-        # Remove the cast only as far as grey: a pixel that is already grey (white hair,
-        # deep shadow) must not be pushed past neutral into the opposite, blue, hue.
+        # Chỉ trừ ám màu tới mức xám: điểm ảnh vốn đã xám (tóc bạc,
+        # vùng tối sâu) không được đẩy qua điểm trung tính sang màu đối lập (xanh dương).
         direction = excess / max(float(np.hypot(*excess)), 1e-6)
         along = ab[..., 0] * direction[0] + ab[..., 1] * direction[1]
         removal = np.minimum(removal, np.maximum(along, 0.0))
@@ -198,9 +198,9 @@ def modernize_ab(luminance, ab, vividness=0.5, target_chroma=17.0):
         chroma = np.hypot(ab[..., 0], ab[..., 1])
 
     mean_chroma = float(chroma[midtones].mean()) if midtones.any() else float(chroma.mean())
-    # Region averaging in refine_ab costs a few percent of chroma; always give a little back.
+    # Việc lấy trung bình theo vùng trong refine_ab làm mất vài phần trăm độ đậm màu; luôn trả lại một chút.
     gain = np.clip(target_chroma / max(mean_chroma, 1e-3), 1.0 + 0.1 * vividness, 1.0 + 0.9 * vividness)
-    # Vibrance: weak colours gain more than already saturated ones.
+    # Vibrance: màu yếu được tăng nhiều hơn màu đã bão hòa.
     local_gain = 1.0 + (gain - 1.0) * (1.0 - np.clip(chroma / 40.0, 0.0, 1.0))
     taper = np.clip((luminance - 4.0) / 14.0, 0.0, 1.0) * np.clip((99.0 - luminance) / 9.0, 0.0, 1.0)
     factor = 1.0 + (local_gain - 1.0) * taper
@@ -208,7 +208,7 @@ def modernize_ab(luminance, ab, vividness=0.5, target_chroma=17.0):
 
 
 MODES = {
-    # name: (restore, region_weight, vividness)
+    # tên chế độ: (restore, region_weight, vividness)
     "modern": (1.0, 0.65, 0.6),
     "vivid": (1.0, 0.65, 1.0),
     "natural": (0.0, 0.5, 0.0),

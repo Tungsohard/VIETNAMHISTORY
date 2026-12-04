@@ -48,7 +48,7 @@ class ImageNetDataset(Dataset):
         return self.length
 
     def __getstate__(self):
-        """Keep Windows DataLoader worker payloads small and pickle-safe."""
+        """Giữ dữ liệu gửi cho worker của DataLoader trên Windows nhỏ gọn và pickle được an toàn."""
         state = self.__dict__.copy()
         state["rows"] = None
         state["shards"] = {}
@@ -104,7 +104,7 @@ class VietnamDataset(Dataset):
 
 
 class MultiSourceVietnamDataset(Dataset):
-    """Load a CSV whose rows select one of several independently rooted sources."""
+    """Đọc một file CSV mà mỗi dòng chọn một trong nhiều nguồn ảnh có thư mục gốc riêng."""
     def __init__(self, roots, image_size=64, limit=0, csv_path=None, augment=False, degrade=0.0):
         self.roots = {name: Path(root) for name, root in roots.items()}
         self.image_size, self.augment, self.degrade = image_size, augment, degrade
@@ -133,7 +133,7 @@ class MultiSourceVietnamDataset(Dataset):
 
 
 class ImageNetVietnamReplayDataset(Dataset):
-    """Present ImageNet replay and Vietnam sources as one source-aware dataset."""
+    """Trình bày ImageNet replay và các nguồn Việt Nam như một tập dữ liệu biết rõ nguồn của từng mẫu."""
     def __init__(self, imagenet, vietnam):
         self.imagenet = imagenet
         self.vietnam = vietnam

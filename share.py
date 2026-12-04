@@ -1,7 +1,7 @@
-"""Share the local web server with other people through a Cloudflare Quick Tunnel.
+"""Chia sẻ máy chủ web cục bộ cho người khác qua Cloudflare Quick Tunnel.
 
-Used by ``python server.py --share``. Quick Tunnels need no account; the address changes on every run
-and stops working when this program stops. A shared password is optional (``--password``).
+Dùng bởi ``python server.py --share``. Quick Tunnel không cần tài khoản; địa chỉ đổi mỗi lần chạy
+và ngừng hoạt động khi chương trình này dừng. Mật khẩu dùng chung là tùy chọn (``--password``).
 """
 import base64
 import hmac
@@ -18,7 +18,7 @@ WINDOWS_PATHS = (r"C:\Program Files (x86)\cloudflared\cloudflared.exe", r"C:\Pro
 
 
 def require_password(app, password):
-    """Ask for the shared password (HTTP Basic, any user name) on every request."""
+    """Yêu cầu mật khẩu dùng chung (HTTP Basic, tên người dùng tùy ý) ở mọi yêu cầu."""
     expected = password.encode("utf-8")
 
     @app.middleware("http")
@@ -39,7 +39,7 @@ def find_cloudflared():
 
 
 def start_tunnel(port, password, program=None):
-    """Start cloudflared in the background and print the public address once it is known."""
+    """Khởi động cloudflared ở nền và in địa chỉ công khai khi đã biết."""
     program = program or find_cloudflared()
     if not program:
         raise RuntimeError("Chưa cài cloudflared. Cài bằng: winget install --id Cloudflare.cloudflared")
@@ -48,7 +48,7 @@ def start_tunnel(port, password, program=None):
 
     def watch():
         announced, tail = False, []
-        for line in process.stdout:              # keep reading, otherwise the pipe fills and cloudflared stalls
+        for line in process.stdout:              # tiếp tục đọc, nếu không đường ống đầy và cloudflared bị treo
             tail = (tail + [line.rstrip()])[-8:]
             match = None if announced else URL_PATTERN.search(line)
             if match:

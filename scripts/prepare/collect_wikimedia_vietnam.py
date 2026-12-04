@@ -1,4 +1,4 @@
-"""Collect licensed Vietnam-domain color photographs from Wikimedia Commons."""
+"""Thu thập ảnh màu có giấy phép thuộc miền Việt Nam từ Wikimedia Commons."""
 import argparse
 import csv
 import hashlib
@@ -156,7 +156,7 @@ def metadata_rejection(row, min_side, historical=False):
 
 
 def iter_downloads(rows, user_agent, workers, timeout, retries, min_side, historical):
-    """Bound prefetch memory and preserve row order for deterministic deduplication."""
+    """Giới hạn bộ nhớ tải trước và giữ nguyên thứ tự dòng để loại trùng một cách xác định."""
     def fetch(row):
         if metadata_rejection(row, min_side, historical):
             return None, None
@@ -267,7 +267,7 @@ def write_csv(path, fields, rows):
 
 
 def has_complete_metadata_cache(output, metadata_rows):
-    """The discovered CSV is written only after every metadata batch completes."""
+    """File CSV các ảnh tìm được chỉ được ghi sau khi mọi lô siêu dữ liệu hoàn tất."""
     return bool(metadata_rows) and (Path(output) / "discovered_metadata.csv").is_file()
 
 

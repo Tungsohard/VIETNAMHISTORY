@@ -1,4 +1,4 @@
-"""Build the leakage-safe VietColorNet V8 protocol from crawled Vietnam datasets."""
+"""Dựng giao thức VietColorNet V8 chống rò rỉ dữ liệu từ các bộ dữ liệu Việt Nam đã thu thập."""
 import argparse
 import csv
 import hashlib

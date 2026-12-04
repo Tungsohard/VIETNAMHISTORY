@@ -1,4 +1,4 @@
-"""Train on ImageNet and select epochs on the frozen official-validation subset."""
+"""Huấn luyện trên ImageNet và chọn epoch trên tập con validation chính thức đã đóng băng."""
 import argparse
 import csv
 import json

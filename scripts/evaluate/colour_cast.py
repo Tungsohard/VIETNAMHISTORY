@@ -1,10 +1,10 @@
-"""Measure where models go yellow or lose blue/green on the modern test photos.
+"""Đo nơi các mô hình bị ngả vàng hoặc mất sắc xanh dương/xanh lá trên ảnh test hiện đại.
 
-Over pixels of one colour class (skin, grey, foliage, sky), in Lab against the true colours:
-predicted b* and a* errors and, for skin, chroma ratio. Skin is a rough YCrCb mask on the true image.
-Mean over images with a bootstrap 95% interval.
+Trên các điểm ảnh của một lớp màu (da, xám, cây cỏ, bầu trời), trong Lab so với màu thật:
+sai số b* và a* dự đoán và, với da, tỉ số độ đậm màu. Da được lấy bằng mặt nạ YCrCb thô trên ảnh thật.
+Lấy trung bình trên các ảnh kèm khoảng tin cậy bootstrap 95%.
 
-Run: python scripts/evaluate/colour_cast.py historical=<checkpoint> ddcolor=@selection
+Chạy: python scripts/evaluate/colour_cast.py historical=<checkpoint> ddcolor=@selection
 """
 import argparse
 import json
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from compare_checkpoints import ROOT, load_set  # noqa: E402
 from statistical_comparison import grey_input, interval, load_engine  # noqa: E402
 
-MIN_FRACTION = 0.01  # a class must cover at least 1% of the image to be scored
+MIN_FRACTION = 0.01  # một lớp phải phủ ít nhất 1% ảnh mới được chấm điểm
 
 
 def image_cast(engine, rgb, mode=None):

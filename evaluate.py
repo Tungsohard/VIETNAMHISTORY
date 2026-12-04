@@ -1,4 +1,4 @@
-"""Evaluate the frozen winner on official ImageNet validation and Vietnam test."""
+"""Đánh giá mô hình thắng đã đóng băng trên tập validation ImageNet chính thức và tập test Việt Nam."""
 import argparse
 import json
 from pathlib import Path

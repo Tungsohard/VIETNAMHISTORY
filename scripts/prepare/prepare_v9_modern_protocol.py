@@ -1,11 +1,10 @@
-"""Build the VietColorNet V9 protocol from modern colour photographs only.
+"""Dựng giao thức VietColorNet V9 chỉ từ ảnh màu hiện đại.
 
-Historical and film sources carry sepia, olive or tinted casts that the model
-learns as "old colour". V9 trains and selects on modern Vietnamese photographs
-(Viet-Cultural-VQA, KTVIC, Wikimedia Commons) so that predictions are natural
-and vivid. Validation and test use the official VQA val/test and KTVIC test
-splits; every evaluation image is removed from train by exact and dHash
-near-duplicate checks.
+Các nguồn lịch sử và phim mang ám màu sepia, ô-liu hoặc nhuốm màu mà mô hình học thành
+"màu cũ". V9 huấn luyện và chọn mô hình trên ảnh Việt Nam hiện đại (Viet-Cultural-VQA,
+KTVIC, Wikimedia Commons) để dự đoán tự nhiên và rực rỡ. Validation và test dùng các tập
+val/test chính thức của VQA và tập test của KTVIC; mọi ảnh đánh giá đều bị loại khỏi train
+bằng kiểm tra trùng chính xác và trùng gần theo dHash.
 """
 import argparse
 import csv
@@ -34,7 +33,7 @@ def popcount64(values):
 
 
 def near_any(candidates, reference, distance, chunk=512):
-    """Boolean mask: candidate hash within `distance` bits of any reference hash."""
+    """Mặt nạ boolean: hash ứng viên cách hash tham chiếu bất kỳ trong phạm vi `distance` bit."""
     result = np.zeros(len(candidates), dtype=bool)
     if not len(reference):
         return result
@@ -46,7 +45,7 @@ def near_any(candidates, reference, distance, chunk=512):
 
 
 def describe(path):
-    """Return (sha256, dhash) or None when the image is unusable."""
+    """Trả về (sha256, dhash) hoặc None nếu ảnh không dùng được."""
     try:
         payload = path.read_bytes()
         with Image.open(io.BytesIO(payload)) as image:
@@ -123,7 +122,7 @@ def main():
                 "ktvic": ktvic_test_rows(roots["ktvic"])},
         "test": {"viet_cultural_vqa": vqa_rows(roots["viet_cultural_vqa"], "test")},
     }
-    # KTVIC has only one held-out split: share it between val and test without overlap.
+    # KTVIC chỉ có một tập giữ lại: chia cho val và test mà không giao nhau.
     ktvic_eval = eval_pools["val"]["ktvic"]
     rng.shuffle(ktvic_eval)
     eval_pools["val"]["ktvic"] = ktvic_eval[:args.val_per_source]
@@ -148,7 +147,7 @@ def main():
             hashes.append(dhash)
         return kept, np.asarray(hashes, dtype=np.uint64)
 
-    # Evaluation images are claimed first; anything equal or near-equal in train is dropped.
+    # Ảnh đánh giá được giữ trước; mọi ảnh trong train bằng hoặc gần bằng chúng đều bị loại.
     splits, eval_hashes = {}, []
     for split in ("val", "test"):
         rows = []

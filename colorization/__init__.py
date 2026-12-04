@@ -1,2 +1,2 @@
-"""Standalone ImageNet colorization experiment package."""
+"""Gói thí nghiệm tô màu ảnh ImageNet độc lập."""
 

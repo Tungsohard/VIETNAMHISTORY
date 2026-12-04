@@ -76,7 +76,7 @@ class CoreTests(unittest.TestCase):
         add_source_balanced_score(metrics)
         self.assertAlmostEqual(metrics["val_source_balanced_selection_score"], 0.11)
 
-        # Recomputing must not accidentally include the previously derived score.
+        # Tính lại không được vô tình dùng điểm đã suy ra trước đó.
         add_source_balanced_score(metrics)
         self.assertAlmostEqual(metrics["val_source_balanced_selection_score"], 0.11)
 
@@ -104,8 +104,8 @@ class RebalanceTests(unittest.TestCase):
         from fine_tune_vietnam import rebalanced_ab_loss
         bins = 22
         weights = torch.ones(bins, bins)
-        weights[11, 11] = 0.2          # grey (0, 0) is common
-        weights[8, 13] = 2.5           # green (-25, 25) is rare
+        weights[11, 11] = 0.2          # xám (0, 0) là phổ biến
+        weights[8, 13] = 2.5           # xanh lá (-25, 25) là hiếm
         rebalance = {"weights": weights, "bin": 10 / 128, "edge": 110 / 128, "bins": bins}
         grey = torch.zeros(1, 2, 4, 4)
         green = torch.tensor([-25 / 128, 25 / 128]).view(1, 2, 1, 1).expand(1, 2, 4, 4)
@@ -122,9 +122,9 @@ class RebalanceTests(unittest.TestCase):
         rebalance = {"weights": weights, "bin": 10 / 128, "edge": 110 / 128, "bins": bins,
                      "class_index": class_index}
         target = torch.zeros(1, 2, 4, 4)
-        target[:, 0], target[:, 1] = -25 / 128, 25 / 128            # green
+        target[:, 0], target[:, 1] = -25 / 128, 25 / 128            # xanh lá
         green = int(class_index[8, 13])
-        brown = int(class_index[11, 13])                              # (+5, +25): the hedged mean
+        brown = int(class_index[11, 13])                              # (+5, +25): trung bình dàn trải (hedged)
         losses = {}
         for name, cls in (("green", green), ("brown", brown)):
             logits = torch.full((1, bins * bins, 4, 4), -4.0)

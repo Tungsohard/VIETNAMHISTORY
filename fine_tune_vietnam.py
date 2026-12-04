@@ -1,4 +1,4 @@
-"""Fine-tune the frozen ImageNet winner on video-disjoint Vietnam train/val data."""
+"""Tinh chỉnh mô hình thắng ImageNet đã đóng băng trên dữ liệu train/val Việt Nam chia tách theo video."""
 import argparse
 import csv
 import json
@@ -21,14 +21,14 @@ ROOT = Path(__file__).resolve().parent
 
 
 def save_checkpoint_atomic(state, path):
-    """Keep the previous checkpoint valid if power is lost during a write."""
+    """Giữ checkpoint trước đó còn hợp lệ nếu mất điện giữa lúc ghi."""
     path = Path(path)
     temporary = path.with_suffix(path.suffix + ".tmp")
     torch.save(state, temporary)
     temporary.replace(path)
 
 
-# Class-rebalancing weights over ab bins (scripts/prepare/compute_ab_prior.py), set in main().
+# Trọng số cân bằng lớp trên các bin ab (scripts/prepare/compute_ab_prior.py), được gán trong main().
 _REBALANCE = None
 
 
@@ -37,7 +37,7 @@ def load_rebalance(path, device):
     weights = torch.tensor(prior["weights"], dtype=torch.float32, device=device)
     bins = prior["bins"]
     in_gamut = weights > 0
-    # Colour classes are the in-gamut ab bins in row-major (a, b) order.
+    # Các lớp màu là các bin ab nằm trong gam màu, theo thứ tự hàng (a, b).
     class_index = torch.full((bins, bins), -1, dtype=torch.long, device=device)
     class_index[in_gamut] = torch.arange(int(in_gamut.sum()), device=device)
     rows, cols = torch.nonzero(in_gamut, as_tuple=True)
@@ -48,17 +48,17 @@ def load_rebalance(path, device):
 
 
 def classification_colour_loss(logits, target, rebalance, sigma_bins=0.5):
-    """Rebalanced cross-entropy against soft-encoded ab classes (Zhang et al., 2016).
+    """Cross-entropy cân bằng lại trên các lớp ab mã hóa mềm (Zhang và cộng sự, 2016).
 
-    The true ab of each pixel is spread over its 3x3 neighbouring colour bins with a
-    Gaussian of ``sigma_bins`` (5 ab units), and the pixel is weighted by how rare
-    its colour is in training, so the model cannot win by always predicting brown.
+    ab thật của mỗi điểm ảnh được trải lên 3x3 bin màu lân cận bằng một Gaussian với
+    ``sigma_bins`` (5 đơn vị ab), và điểm ảnh được đặt trọng số theo độ hiếm của màu của nó
+    trong tập huấn luyện, nên mô hình không thể thắng bằng cách luôn dự đoán màu nâu.
     """
     stride = target.shape[-1] // logits.shape[-1]
     if stride > 1:
         target = F.avg_pool2d(target, stride)
     log_probability = F.log_softmax(logits.float(), dim=1)
-    grid = (target.float() + rebalance["edge"]) / rebalance["bin"]          # B,2,H,W in bin units
+    grid = (target.float() + rebalance["edge"]) / rebalance["bin"]          # B,2,H,W theo đơn vị bin
     nearest = grid.floor().long().clamp(0, rebalance["bins"] - 1)
     soft_weights, classes = [], []
     for da in (-1, 0, 1):
@@ -78,10 +78,10 @@ def classification_colour_loss(logits, target, rebalance, sigma_bins=0.5):
 
 
 def rebalanced_ab_loss(prediction, target, rebalance):
-    """L1 on ab weighted by how rare the true colour is (Zhang et al., ECCV 2016).
+    """L1 trên ab có trọng số theo độ hiếm của màu thật (Zhang và cộng sự, ECCV 2016).
 
-    Without it a regression model hedges towards the frequent yellow-brown mean;
-    rare greens, blues and reds are up-weighted, grey and brown down-weighted.
+    Nếu không có, mô hình hồi quy sẽ ngả về trung bình vàng nâu phổ biến; các màu xanh lá,
+    xanh dương và đỏ hiếm được tăng trọng số, còn xám và nâu bị giảm.
     """
     index = ((target + rebalance["edge"]) / rebalance["bin"]).long().clamp(0, rebalance["bins"] - 1)
     weight = rebalance["weights"][index[:, 0], index[:, 1]]
@@ -89,7 +89,7 @@ def rebalanced_ab_loss(prediction, target, rebalance):
 
 
 def chroma_aware_loss(prediction, target, config, luminance=None, sources=None):
-    """Discourage the low-chroma shortcut while retaining the stable base loss."""
+    """Ngăn lối tắt độ đậm màu thấp trong khi vẫn giữ loss cơ sở ổn định."""
     base = color_loss(prediction, target)
     pred_chroma = torch.linalg.vector_norm(prediction, dim=1)
     target_chroma = torch.linalg.vector_norm(target, dim=1)
@@ -151,16 +151,16 @@ def chroma_aware_loss(prediction, target, config, luminance=None, sources=None):
                 + config.get("neutral_region_weight", 1.0) * neutral_loss
                 + config.get("colorful_under_weight", 0.75) * colorful_under)
     if config.get("loss_version") == "palette_contrastive_v7":
-        # Soft hue histograms align the predicted and reference palettes while
-        # remaining differentiable. Chroma weighting prevents unstable hue
-        # gradients in neutral pixels.
+        # Histogram hướng màu mềm khớp bảng màu dự đoán với bảng màu tham chiếu mà vẫn
+        # khả vi. Trọng số theo độ đậm màu tránh gradient hướng màu bất ổn
+        # ở các điểm ảnh trung tính.
         bins = int(config.get("palette_bins", 12))
         temperature = float(config.get("palette_temperature", 0.18))
         centers = torch.linspace(-torch.pi, torch.pi, bins + 1, device=prediction.device)[:-1]
         center_vectors = torch.stack((centers.cos(), centers.sin()), dim=1)
-        # atan2 has an undefined derivative at neutral pixels (a=b=0), which
-        # can turn every upstream gradient into NaN while the scalar loss stays
-        # finite.  Compare normalized ab vectors directly instead.
+        # atan2 có đạo hàm không xác định ở điểm ảnh trung tính (a=b=0), có thể
+        # biến mọi gradient phía trước thành NaN trong khi giá trị loss vô hướng vẫn
+        # hữu hạn. Thay vào đó so sánh trực tiếp các vector ab đã chuẩn hóa.
         pred_direction = prediction / pred_chroma.unsqueeze(1).clamp_min(1e-4)
         target_direction = target / target_chroma.unsqueeze(1).clamp_min(1e-4)
         pred_distance = 1.0 - torch.einsum("bchw,kc->bkhw", pred_direction, center_vectors)
@@ -172,7 +172,7 @@ def chroma_aware_loss(prediction, target, config, luminance=None, sources=None):
         pred_hist = (pred_assign * pred_weight).sum((2, 3)) / pred_weight.sum((2, 3)).clamp_min(1e-6)
         target_hist = (target_assign * target_weight).sum((2, 3)) / target_weight.sum((2, 3)).clamp_min(1e-6)
         palette_alignment = F.smooth_l1_loss(pred_hist, target_hist)
-        # Match palette spread rather than forcing hard semantic colours.
+        # Khớp độ phân tán bảng màu thay vì ép các màu ngữ nghĩa cứng.
         pred_spread = prediction.flatten(2).std(dim=2)
         target_spread = target.flatten(2).std(dim=2)
         palette_spread = F.smooth_l1_loss(pred_spread, target_spread)
@@ -180,10 +180,10 @@ def chroma_aware_loss(prediction, target, config, luminance=None, sources=None):
                 + config.get("palette_loss_weight", 0.35) * palette_alignment
                 + config.get("palette_spread_weight", 0.10) * palette_spread)
     if config.get("source_aware_chroma", False) and sources is not None:
-        # Source-specific per-image constraints address the known domain split:
-        # historical videos are often already saturated while reviewed stills
-        # tend to remain under-colourized. This is a soft penalty, not a hard
-        # colour rule, and therefore preserves scene-level variation.
+        # Ràng buộc theo nguồn cho từng ảnh nhằm xử lý sự khác biệt miền đã biết:
+        # video lịch sử thường đã bão hòa màu, trong khi ảnh tĩnh đã duyệt
+        # có xu hướng còn thiếu màu. Đây là hình phạt mềm, không phải quy tắc màu
+        # cứng, nên vẫn giữ được sự khác biệt giữa các cảnh.
         pred_mean = pred_chroma.mean(dim=(1, 2))
         target_mean = target_chroma.mean(dim=(1, 2))
         minimum_target = float(config.get("source_ratio_min_target_chroma", 3.0 / 128.0))
@@ -195,8 +195,8 @@ def chroma_aware_loss(prediction, target, config, luminance=None, sources=None):
         )
         source_penalty = prediction.new_zeros(())
         for index, source in enumerate(sources):
-            # A chroma ratio is not meaningful for a nearly neutral target. The
-            # neutral-region loss above already handles those pixels directly.
+            # Tỉ số độ đậm màu không có nghĩa với mục tiêu gần như trung tính.
+            # Loss vùng trung tính ở trên đã xử lý trực tiếp các điểm ảnh đó.
             if not bool(valid_ratio[index]):
                 continue
             if source == "historical_video":
@@ -235,7 +235,7 @@ def chroma_selection_score(val_loss, ratio, config, under_fraction=0.0, over_fra
 
 
 def add_source_balanced_score(metrics, exclude_sources=()):
-    """Mean of the per-source selection scores; ``exclude_sources`` are reported but not averaged."""
+    """Trung bình điểm chọn lọc theo từng nguồn; ``exclude_sources`` được báo cáo nhưng không đưa vào trung bình."""
     excluded = {f"val_{source}_selection_score" for source in exclude_sources}
     source_scores = [value for key, value in metrics.items()
                      if key.startswith("val_") and key.endswith("_selection_score")
@@ -291,10 +291,10 @@ def validate_chroma_aware(model, batches, device, config):
 
 
 def teacher_ab(teacher, luminance, teacher_size):
-    """Teacher colours for ``luminance``, computed at the size the teacher was trained on.
+    """Màu của mô hình giáo viên cho ``luminance``, tính ở cỡ mà giáo viên đã được huấn luyện.
 
-    A teacher trained at 256 px produces worse colours when fed 384 px input, so the input is
-    resized to the teacher's own resolution and its ab output is resized back.
+    Giáo viên huấn luyện ở 256 px cho màu kém hơn khi nhận đầu vào 384 px, nên đầu vào được
+    đổi về độ phân giải riêng của giáo viên và ab đầu ra của nó được đổi ngược lại.
     """
     height, width = luminance.shape[-2:]
     if teacher_size and (height != teacher_size or width != teacher_size):
@@ -469,7 +469,7 @@ def main():
         groups = [{"params": base, "lr": config["learning_rate"]},
                   {"params": semantic, "lr": config["semantic_learning_rate"]}]
         if hasattr(model, "color_logits_head"):
-            # The classification head starts from scratch; the pretrained trunk only fine-tunes.
+            # Đầu phân loại bắt đầu từ đầu; thân đã tiền huấn luyện chỉ được tinh chỉnh.
             head = list(model.color_logits_head.parameters())
             head_ids = {id(parameter) for parameter in head}
             groups[0]["params"] = [parameter for parameter in base if id(parameter) not in head_ids]
@@ -481,10 +481,10 @@ def main():
         optimizer = torch.optim.AdamW(model.parameters(), lr=config["learning_rate"], weight_decay=config["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, config.get("scheduler_t_max", config["epochs"]), eta_min=2e-7)
-    # FP16 has a narrow exponent range and this model can overflow its
-    # intermediate activations after several epochs even when the loss and
-    # parameters were finite at the previous step.  Ampere-and-newer GPUs can
-    # use BF16, which keeps AMP's memory benefit but has FP32's exponent range.
+    # FP16 có dải số mũ hẹp và mô hình này có thể tràn các giá trị trung gian
+    # sau vài epoch dù loss và tham số vẫn hữu hạn ở bước trước.
+    # GPU thế hệ Ampere trở lên có thể dùng BF16, giữ lợi thế bộ nhớ của AMP
+    # nhưng có dải số mũ như FP32.
     use_cuda_amp = device.type == "cuda"
     amp_dtype = (torch.bfloat16 if use_cuda_amp and torch.cuda.is_bf16_supported()
                  else torch.float16)

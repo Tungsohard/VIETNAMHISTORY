@@ -1,5 +1,5 @@
 """
-Extract image frames (slides/scenes) and audio (tracks and transcription) from video files.
+Trích các khung hình (slide/cảnh) và âm thanh (các track và bản chép lời) từ file video.
 """
 
 import os
@@ -9,7 +9,7 @@ import json
 import time
 from pathlib import Path
 
-# Ensure UTF-8 output on Windows consoles
+# Đảm bảo đầu ra UTF-8 trên console Windows
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -17,7 +17,7 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-    # Add torch lib to DLL directory for CUDA support in CTranslate2
+    # Thêm thư mục lib của torch vào thư mục DLL để hỗ trợ CUDA cho CTranslate2
     torch_lib = Path(__file__).resolve().parents[1] / ".venv" / "Lib" / "site-packages" / "torch" / "lib"
     if torch_lib.exists():
         if hasattr(os, "add_dll_directory"):
@@ -75,7 +75,7 @@ def extract_audio(video_path: Path, output_dir: Path):
     wav_path = output_dir / f"{video_path.stem}_audio_16k.wav"
 
     print(f"\n[1/4] Extracting audio from {video_path.name}...")
-    # Extract MP3 (high quality compressed)
+    # Trích MP3 (nén chất lượng cao)
     cmd_mp3 = [
         ffmpeg_exe, "-y", "-i", str(video_path),
         "-vn", "-acodec", "libmp3lame", "-q:a", "2",
@@ -84,7 +84,7 @@ def extract_audio(video_path: Path, output_dir: Path):
     subprocess.run(cmd_mp3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     print(f" -> Saved MP3: {mp3_path.name} ({mp3_path.stat().st_size / 1024 / 1024:.2f} MB)")
 
-    # Extract WAV (16kHz mono for speech recognition)
+    # Trích WAV (16kHz đơn kênh cho nhận dạng giọng nói)
     cmd_wav = [
         ffmpeg_exe, "-y", "-i", str(video_path),
         "-vn", "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1",
@@ -98,8 +98,8 @@ def extract_audio(video_path: Path, output_dir: Path):
 
 def extract_slides(video_path: Path, output_dir: Path, diff_threshold: float = 16.0, min_interval_sec: int = 5):
     """
-    Extracts key presentation slides by sampling at 1 frame per second
-    and detecting significant, settled scene changes.
+    Trích các slide trình chiếu chính bằng cách lấy mẫu 1 khung hình mỗi giây
+    và phát hiện các thay đổi cảnh đáng kể, đã ổn định.
     """
     slides_dir = output_dir / "slides"
     slides_dir.mkdir(parents=True, exist_ok=True)
@@ -118,11 +118,11 @@ def extract_slides(video_path: Path, output_dir: Path, diff_threshold: float = 1
     sec = 0
     t0 = time.time()
     
-    # Store candidate changes to allow screen settling (avoiding blur/scrolling in progress)
+    # Lưu các thay đổi ứng viên để chờ màn hình ổn định (tránh mờ/cuộn đang diễn ra)
     candidates = []
 
     while True:
-        # Fast grab remaining frames in this 1-second interval
+        # Lấy nhanh các khung còn lại trong khoảng 1 giây này
         for _ in range(frames_per_sec - 1):
             if not cap.grab():
                 break
@@ -131,13 +131,13 @@ def extract_slides(video_path: Path, output_dir: Path, diff_threshold: float = 1
             break
 
         h, w, _ = frame.shape
-        # Presentation region (roughly left 75% where slide / screen share is)
+        # Vùng trình chiếu (khoảng 75% bên trái, nơi có slide / chia sẻ màn hình)
         slide_roi = frame[int(h * 0.12):int(h * 0.92), 0:int(w * 0.75)]
         gray = cv2.cvtColor(slide_roi, cv2.COLOR_BGR2GRAY)
         thumb = cv2.resize(gray, (80, 45))
 
         if prev_thumb is None:
-            # First frame of the video
+            # Khung hình đầu tiên của video
             candidates.append((sec, frame.copy(), 100.0))
             prev_thumb = thumb
             last_saved_sec = sec
@@ -153,18 +153,18 @@ def extract_slides(video_path: Path, output_dir: Path, diff_threshold: float = 1
 
     cap.release()
 
-    # Post-process candidates: debounce closely spaced changes (keep the settled final frame)
+    # Hậu xử lý các ứng viên: gộp các thay đổi sát nhau (giữ khung đã ổn định cuối cùng)
     filtered = []
     i = 0
     while i < len(candidates):
-        # Group candidates that are within 3 seconds of each other
+        # Gom các ứng viên cách nhau trong vòng 3 giây
         group = [candidates[i]]
         j = i + 1
         while j < len(candidates) and (candidates[j][0] - group[-1][0]) <= 3:
             group.append(candidates[j])
             j += 1
 
-        # Pick the last frame of the transition (the settled slide)
+        # Chọn khung cuối của quá trình chuyển (slide đã ổn định)
         chosen = group[-1]
         if not filtered or (chosen[0] - filtered[-1][0] >= min_interval_sec):
             filtered.append(chosen)
@@ -238,16 +238,16 @@ def transcribe_audio(audio_path: Path, output_dir: Path, model_size: str = "base
             "text": clean_text
         })
 
-        # SRT format
+        # Định dạng SRT
         srt_lines.append(f"{i}\n{format_srt_time(seg.start)} --> {format_srt_time(seg.end)}\n{clean_text}\n")
 
-        # Plain text with timestamps
+        # Văn bản thuần kèm mốc thời gian
         txt_lines.append(f"[{format_timestamp(seg.start)} - {format_timestamp(seg.end)}] {clean_text}")
 
         if i % 50 == 0:
             print(f"    ... Transcribed {i} segments ({format_timestamp(seg.end)})")
 
-    # Save transcripts
+    # Lưu bản chép lời
     transcript_json = output_dir / "transcript.json"
     transcript_txt = output_dir / "transcript.txt"
     transcript_srt = output_dir / "transcript.srt"
@@ -269,7 +269,7 @@ def transcribe_audio(audio_path: Path, output_dir: Path, model_size: str = "base
 def generate_synchronized_report(video_info: dict, slides: list, transcript_segments: list, output_dir: Path):
     print("\n[4/4] Aligning slides with spoken transcript & generating reports...")
 
-    # For each slide, find transcript segments that occurred while this slide was visible
+    # Với mỗi slide, tìm các đoạn chép lời xuất hiện khi slide đó đang hiển thị
     for i, slide in enumerate(slides):
         t_start = slide["timestamp_seconds"]
         t_end = slides[i + 1]["timestamp_seconds"] if i + 1 < len(slides) else video_info["duration_seconds"]
@@ -283,7 +283,7 @@ def generate_synchronized_report(video_info: dict, slides: list, transcript_segm
         slide["spoken_text"] = " ".join(seg["text"] for seg in slide_speech)
         slide["segments"] = slide_speech
 
-    # Generate Markdown Report
+    # Tạo báo cáo Markdown
     md_content = [
         f"# Báo Cáo Trích Xuất Video: {video_info['name']}\n",
         f"- **Thời lượng video**: {video_info['duration_formatted']} ({video_info['duration_seconds']:.1f} giây)",
@@ -311,7 +311,7 @@ def generate_synchronized_report(video_info: dict, slides: list, transcript_segm
     with open(readme_path, "w", encoding="utf-8") as f:
         f.write("\n".join(md_content))
 
-    # Generate Interactive HTML viewer
+    # Tạo trình xem HTML tương tác
     html_content = f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -433,7 +433,7 @@ def main():
     parser.add_argument("--skip-slides", action="store_true", help="Skip slide extraction")
     args = parser.parse_args()
 
-    # Find video if not specified
+    # Tìm video nếu không chỉ định
     if args.video:
         video_path = Path(args.video)
     else:
@@ -460,17 +460,17 @@ def main():
     print(f"Output Directory: {out_dir.resolve()}")
     print("=" * 60)
 
-    # 1. Audio extraction
+    # 1. Trích âm thanh
     mp3_path, wav_path = None, None
     if not args.skip_audio:
         mp3_path, wav_path = extract_audio(video_path, out_dir)
 
-    # 2. Keyframe / Slide extraction
+    # 2. Trích khung hình chính / slide
     slides = []
     if not args.skip_slides:
         slides = extract_slides(video_path, out_dir)
 
-    # 3. Speech Transcription
+    # 3. Chép lời giọng nói
     transcript = []
     if not args.skip_transcribe:
         target_audio = mp3_path if mp3_path and mp3_path.exists() else (out_dir / f"{video_path.stem}_audio.mp3")
@@ -479,7 +479,7 @@ def main():
         else:
             print(f"Audio file not found for transcription: {target_audio}")
 
-    # 4. Alignment & Summary Report
+    # 4. Căn chỉnh và báo cáo tóm tắt
     if slides and transcript:
         generate_synchronized_report(video_info, slides, transcript, out_dir)
 

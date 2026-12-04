@@ -1,13 +1,12 @@
-"""Estimate the ab colour prior of a training mix and its class-rebalancing weights.
+"""Ước lượng phân phối trước (prior) của màu ab trong hỗn hợp huấn luyện và các trọng số cân bằng lớp.
 
-Regression colourisers hedge towards the mean of plausible colours, which for natural
-images is a desaturated yellow-brown (Zhang et al., "Colorful Image Colorization",
-ECCV 2016). Following that paper, pixels whose ground-truth ab is rare in training
-are up-weighted: w = 1 / ((1 - lambda) * p_smoothed + lambda / Q), normalised so that
-the expected weight under the prior is 1.
+Bộ tô màu hồi quy ngả về trung bình các màu hợp lý, với ảnh tự nhiên đó là màu vàng nâu
+nhạt (Zhang và cộng sự, "Colorful Image Colorization", ECCV 2016). Theo bài báo đó, các điểm
+ảnh có ab thật hiếm trong tập huấn luyện được tăng trọng số: w = 1 / ((1 - lambda) * p_smoothed
++ lambda / Q), chuẩn hóa để trọng số kỳ vọng dưới phân phối prior bằng 1.
 
-Images are sampled from each source in proportion to ``train_source_weights`` of the
-config, i.e. as the training loader sees them.
+Ảnh được lấy mẫu từ mỗi nguồn theo tỉ lệ ``train_source_weights`` của cấu hình, tức là
+đúng như bộ nạp huấn luyện nhìn thấy.
 """
 import argparse
 import csv
@@ -84,7 +83,7 @@ def main():
                     image = image.convert("RGB")
                     image.thumbnail((128, 128))
                     source_hist += ab_histogram(np.asarray(image), bins)
-        # Each source contributes its sampling share, independent of image sizes.
+        # Mỗi nguồn đóng góp đúng tỉ lệ lấy mẫu của nó, không phụ thuộc kích thước ảnh.
         histogram += weight / total * source_hist / max(source_hist.sum(), 1)
 
     probability = histogram.reshape(bins, bins)

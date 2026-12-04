@@ -1,4 +1,4 @@
-"""Metadata rules shared by historical still-image collection and evaluation."""
+"""Quy tắc siêu dữ liệu dùng chung cho việc thu thập và đánh giá bộ ảnh tĩnh lịch sử."""
 import re
 
 
@@ -30,7 +30,7 @@ def normalized_metadata_text(row):
 
 
 def manipulation_reason(row):
-    """Return the suspicious metadata term, or None for an apparently authentic photo."""
+    """Trả về thuật ngữ siêu dữ liệu đáng ngờ, hoặc None nếu ảnh có vẻ là ảnh thật chưa bị chỉnh sửa."""
     text = normalized_metadata_text(row)
     return next((term for term in MANIPULATION_TERMS if term in text), None)
 
@@ -44,7 +44,7 @@ def infer_content_category(row):
 
 
 def infer_collection_id(row):
-    """Derive a conservative source group so one collection cannot cross data splits."""
+    """Suy ra nhóm nguồn thận trọng để một bộ sưu tập không thể nằm ở nhiều tập chia khác nhau."""
     author = re.sub(r"[^a-z0-9]+", "-", str(row.get("author", "")).lower()).strip("-")
     source = re.sub(r"[^a-z0-9]+", "-", str(row.get("source_category", "")).lower()).strip("-")
     if author and author not in {"unknown", "anonymous", "various", "n-a"}:

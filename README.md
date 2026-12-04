@@ -47,7 +47,7 @@ Script kiểm tra SHA-256 và đặt file vào `checkpoints/models/`. Khi chúng
 
 Có thể bấm đúp `start_demo.bat` thay cho lệnh thứ hai. `--no-sam` tắt bước chống lem (mỗi ảnh SAM thêm khoảng 4–6 giây trên RTX 3050), `--host 0.0.0.0` cho máy khác trong mạng LAN truy cập. Giao diện Gradio cũ vẫn chạy được bằng `python demo.py --open-browser`.
 
-Ba mô hình trong menu là **VietColorNet · Lịch sử** (mặc định khi có), **VietColorNet · Tươi** và **DDColor gốc**, cùng ba chế độ xử lý: Hiện đại (mặc định), Rực rỡ (màu đậm hơn) và Nguyên bản (chỉ chống lem). Ảnh kết quả giữ độ phân giải ảnh gốc, tối đa 40 megapixel.
+Ba mô hình trong menu là **VietColorNet · Lịch sử** (mặc định khi có), **VietColorNet · Tươi** và **DDColor gốc**, cùng ba chế độ xử lý: Hiện đại (mặc định), Rực rỡ (màu đậm hơn) và Nguyên bản (chỉ chống lem). Web nhận ảnh tối đa 15 MB và 40 megapixel, rồi thu nhỏ ảnh có cạnh dài hơn 2400 điểm trước khi tô; ảnh nhỏ hơn giữ nguyên kích thước.
 
 Dưới mỗi kết quả, người dùng có thể trả lời "Ảnh này đã tô đúng ý bạn chưa?" (đúng rồi, cũng được, chưa đúng) và chỉ ra vùng chưa ổn. Câu trả lời lưu ở `outputs/feedback/records/`; bản xám và bản màu chỉ được sao vào `outputs/feedback/images/` khi người dùng đồng ý. Dữ liệu này nằm trên máy chạy máy chủ, không được đưa lên git, và mô hình không tự học từ nó.
 
@@ -140,7 +140,7 @@ Cùng ba mô hình, cùng tập test, ΔE2000 của một seed (2026):
 | | + hậu xử lý | 12,16 | 12,57 | 11,60 |
 | | + hậu xử lý + SAM | 12,15 | 12,58 | 11,48 |
 
-Hậu xử lý cải thiện nhẹ cả ba mô hình và không đổi thứ hạng. SAM không làm giảm ΔE hay sai số tại biên (sai số biên của "Lịch sử" trên phim nhích từ 7,72 lên 7,83). Hai độ đo này không phát hiện được tác dụng của SAM, nhưng cũng chưa đủ để kết luận nó vô ích, vì chúng không đo riêng việc lem màu.
+Hậu xử lý cải thiện nhẹ cả ba mô hình và không đổi thứ hạng. Trên phim, SAM không làm giảm ΔE hay sai số tại biên (sai số biên của "Lịch sử" nhích từ 7,72 lên 7,83); trên ảnh hiện đại, sai số biên giảm nhẹ khi bật SAM. Chưa kiểm định mức ý nghĩa của các chênh lệch này, và hai độ đo không đo riêng việc lem màu, nên chưa đủ để kết luận SAM có hay không có tác dụng.
 
 ### 5.3 Ám màu
 

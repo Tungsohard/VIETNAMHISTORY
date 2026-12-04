@@ -1,4 +1,4 @@
-"""Create a deterministic video-disjoint Vietnam adaptation protocol."""
+"""Tạo giao thức thích nghi Việt Nam xác định, chia tách theo video."""
 import argparse
 import csv
 import json

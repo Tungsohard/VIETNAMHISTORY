@@ -1,4 +1,4 @@
-"""Prepare fixed ImageNet64 train/validation splits and official validation test."""
+"""Chuẩn bị các tập chia cố định train/validation ImageNet64 và tập test là validation chính thức."""
 import argparse
 import json
 import pickle

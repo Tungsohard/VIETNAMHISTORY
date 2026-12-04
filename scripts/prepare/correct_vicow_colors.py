@@ -33,7 +33,7 @@ TRAIN_FILMS = ("NhungNguoiVietLenHuyenThoai", "VaoNamRaBac")
 
 
 def sharpen_and_align(lab, amount=0.7, sigma=1.4, radius=4, eps=3e-4):
-    """Unsharp-mask L, then snap ab to the sharpened luminance edges (in place on a copy)."""
+    """Làm nét L bằng unsharp mask, rồi đưa ab bám vào các biên của độ sáng đã làm nét (trên một bản sao)."""
     from colorization.enhance import guided_filter
     lab = lab.copy()
     luminance = lab[..., 0]
@@ -49,7 +49,7 @@ def sharpen_and_align(lab, amount=0.7, sigma=1.4, radius=4, eps=3e-4):
 
 
 def correct_colors(rgb, max_cast=6.0, cast_strength=0.8, target_chroma=14.0, max_gain=1.5, sharpen=True):
-    """Return a gently cast-corrected, vibrance-lifted, sharper copy of an RGB uint8 image."""
+    """Trả về bản sao của ảnh RGB uint8 đã chỉnh nhẹ ám màu, nâng vibrance và nét hơn."""
     lab = cv2.cvtColor(rgb.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
     if sharpen:
         lab = sharpen_and_align(lab)

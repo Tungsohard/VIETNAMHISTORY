@@ -54,7 +54,7 @@ def load_config(path):
 
 
 def load_checkpoint(path, map_location="cpu"):
-    """Safely load checkpoints produced by this project, including PyTorch 2.8 metadata."""
+    """Nạp an toàn các checkpoint do dự án tạo ra, kể cả siêu dữ liệu của PyTorch 2.8."""
     with torch.serialization.safe_globals([TorchVersion]):
         return torch.load(path, map_location=map_location, weights_only=True)
 

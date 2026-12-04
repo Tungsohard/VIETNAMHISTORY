@@ -1,4 +1,4 @@
-"""Production-oriented image and video inference for a trained colorizer."""
+"""Suy luận ảnh và video hướng sản phẩm cho bộ tô màu đã huấn luyện."""
 import json
 import shutil
 import subprocess
@@ -36,10 +36,10 @@ def _compose_rgb(luminance, ab):
 
 
 def _lab_prediction_to_rgb(luminance, normalized_ab, strength=1.0, mode=None, objects=None):
-    """Combine full-resolution L with the network ab; ``mode=None`` is the raw model output.
+    """Kết hợp L độ phân giải đầy đủ với ab của mạng; ``mode=None`` là đầu ra thô của mô hình.
 
-    ``objects`` is an optional object-id map (see ``segmentation.ObjectSegmenter``) that
-    stops colour from bleeding across object borders.
+    ``objects`` là bản đồ id vật thể tùy chọn (xem ``segmentation.ObjectSegmenter``) giúp
+    màu không lem qua ranh giới vật thể.
     """
     height, width = luminance.shape
     ab = normalized_ab.detach().float().cpu().permute(1, 2, 0).numpy() * (128.0 * strength)
@@ -58,7 +58,7 @@ def _lab_array_to_rgb(luminance, normalized_ab, strength=1.0):
 
 
 class ColorizationEngine:
-    """Thread-safe DDColor inference while preserving the source luminance resolution."""
+    """Suy luận DDColor an toàn đa luồng, giữ nguyên độ phân giải của kênh sáng gốc."""
 
     def __init__(self, checkpoint_path, device=None, expected_sha256=None, segmenter=None):
         self.segmenter = segmenter
@@ -75,7 +75,7 @@ class ColorizationEngine:
         self.device = torch.device(requested_device)
 
         checkpoint = load_checkpoint(self.checkpoint_path)
-        official = "run_config" not in checkpoint          # weights published by the DDColor authors
+        official = "run_config" not in checkpoint          # trọng số do tác giả DDColor công bố
         self.config = (load_config(OFFICIAL_DDCOLOR_CONFIG) if official else dict(checkpoint["run_config"]))
         self.image_size = int(self.config["image_size"])
         build_config = {**self.config, "pretrained_encoder": False}
@@ -115,7 +115,7 @@ class ColorizationEngine:
         return [item[0] for item in prepared], prediction.detach().float().cpu().numpy()
 
     def colorize_rgb_batch(self, images, strength=1.0, mode=None):
-        """``mode`` is one of ``enhance.MODES``; ``None`` returns the raw network colours."""
+        """``mode`` là một trong ``enhance.MODES``; ``None`` trả về màu thô của mạng."""
         if not 0.5 <= strength <= 1.5:
             raise ValueError("Color strength must be between 0.5 and 1.5")
         if mode is not None and mode not in MODES:

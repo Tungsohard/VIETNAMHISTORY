@@ -40,7 +40,7 @@ em { font-style: italic; color: var(--lacquer); }
 img { max-width: 100%; display: block; }
 :focus-visible { outline: 3px solid var(--bronze); outline-offset: 2px; border-radius: 6px; }
 
-/* Top bar */
+/* Thanh trên cùng */
 .topbar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 20px;
   padding: 10px max(16px, 4vw); background: color-mix(in srgb, var(--bg) 88%, transparent);
@@ -53,16 +53,11 @@ img { max-width: 100%; display: block; }
 .nav a { color: var(--ink-soft); text-decoration: none; font-weight: 500; font-size: 15px; }
 .nav a:hover { color: var(--lacquer); }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.chip { max-width: 46vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft);
-  padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); }
-.chip.ok .dot { background: var(--jade); box-shadow: 0 0 0 3px color-mix(in srgb, var(--jade) 25%, transparent); }
-.chip.bad .dot { background: var(--lacquer); }
 .icon-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 36px; height: 36px;
   border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
 .icon-btn:hover { border-color: var(--bronze); }
 
-/* Buttons */
+/* Nút bấm */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px;
   padding: 11px 20px; font: 600 15px "Be Vietnam Pro", sans-serif; text-decoration: none; cursor: pointer;
   border: 1px solid var(--line); background: var(--surface); color: var(--ink); transition: transform .15s, box-shadow .15s, background .15s; }
@@ -73,7 +68,7 @@ img { max-width: 100%; display: block; }
 .btn.big { width: 100%; padding: 14px 20px; font-size: 17px; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 
-/* Hero */
+/* Banner đầu trang */
 .hero { position: relative; overflow: hidden; display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(24px, 5vw, 64px);
   align-items: center; padding: clamp(40px, 7vw, 88px) max(16px, 5vw); }
 .hero-drum { position: absolute; right: -140px; top: -140px; width: 620px; height: 620px; color: var(--bronze);
@@ -88,7 +83,7 @@ img { max-width: 100%; display: block; }
 .hero-demo { margin: 0; position: relative; }
 .hero-demo figcaption { margin-top: 10px; text-align: center; font-size: 13px; color: var(--ink-soft); min-height: 1.4em; }
 
-/* Before/after slider */
+/* Thanh trượt trước/sau */
 .compare { --pos: 50%; position: relative; border-radius: var(--radius); overflow: hidden; background: #000;
   box-shadow: var(--shadow); touch-action: pan-y; user-select: none; line-height: 0; }
 .cmp-base { width: 100%; height: auto; }
@@ -109,14 +104,14 @@ img { max-width: 100%; display: block; }
   font: 500 15px "Be Vietnam Pro", sans-serif; }
 .cmp-loading[hidden] { display: none; }
 
-/* Sections */
+/* Các khu vực */
 .section { padding: clamp(48px, 7vw, 96px) max(16px, 5vw); }
 .section.alt { background: var(--bg-alt); border-block: 1px solid var(--line); }
 .section-head { max-width: 62ch; margin-bottom: 34px; }
 .section-head h2 { font-size: clamp(30px, 4vw, 46px); }
 .section-head p:not(.eyebrow) { color: var(--ink-soft); margin: 12px 0 0; }
 
-/* Studio */
+/* Khu tô màu */
 .studio { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 24px; align-items: start; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
 .drop { position: relative; display: grid; place-items: center; min-height: 210px; border: 2px dashed var(--line); border-radius: 14px;
@@ -160,7 +155,7 @@ img { max-width: 100%; display: block; }
 .meta { font-size: 13px; color: var(--ink-soft); margin: 12px 2px; line-height: 1.5; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* Feedback */
+/* Phản hồi */
 .feedback { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
 .feedback fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .feedback legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 8px; }
@@ -176,7 +171,7 @@ img { max-width: 100%; display: block; }
 .fb-status { font-size: 13px; color: var(--jade); }
 .fb-status.err { color: var(--lacquer); }
 
-/* Gallery */
+/* Thư viện ảnh */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
 .card { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface);
   cursor: pointer; text-align: left; padding: 0; font: inherit; color: inherit; transition: transform .2s, box-shadow .2s; }
@@ -187,14 +182,14 @@ img { max-width: 100%; display: block; }
 .card b { display: block; font-family: "Playfair Display", serif; font-size: 18px; }
 .card span { font-size: 13px; color: var(--bronze); font-weight: 600; }
 
-/* Steps */
+/* Các bước */
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; counter-reset: s; }
 .steps li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 .steps h3 { font-size: 21px; margin: 12px 0 8px; }
 .steps p { margin: 0; color: var(--ink-soft); font-size: 15px; }
 .n { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--bronze); color: var(--bronze); font-weight: 700; }
 
-/* Results */
+/* Kết quả */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 28px; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
 .stat b { display: block; font: 800 40px "Playfair Display", serif; color: var(--lacquer); line-height: 1.1; }
@@ -204,12 +199,12 @@ img { max-width: 100%; display: block; }
 .limits ul { margin: 0; padding-left: 20px; color: var(--ink-soft); }
 .limits li { margin: 6px 0; }
 
-/* Footer */
+/* Chân trang */
 .footer { position: relative; overflow: hidden; display: flex; gap: 20px; align-items: center; padding: 40px max(16px, 5vw); font-size: 14px; color: var(--ink-soft); }
 .footer p { margin: 6px 0 0; max-width: 80ch; }
 .foot-drum { flex: none; width: 64px; height: 64px; color: var(--bronze); opacity: .6; }
 
-/* Lightbox */
+/* Xem phóng to */
 .lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.92); display: grid; place-items: center; padding: 20px; }
 .lightbox[hidden] { display: none; }
 .lightbox img { max-height: 92vh; border-radius: 8px; }

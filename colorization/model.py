@@ -61,7 +61,7 @@ class SemanticColorizer(nn.Module):
         self.register_buffer("std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1))
 
     def encoder_parameters(self):
-        """Yield encoder parameters without registering a duplicate module tree."""
+        """Sinh ra các tham số của bộ mã hóa mà không đăng ký thêm một cây module trùng lặp."""
         for module in (self.stem, self.layer1, self.layer2, self.layer3, self.layer4):
             yield from module.parameters()
 
@@ -229,24 +229,24 @@ class VietColorNet(nn.Module):
             net.maxpool, net.layer1, net.layer2, net.layer3, net.layer4
         )
 
-        # 1. Edge-Guidance Stream
+        # 1. Luồng dẫn hướng biên
         self.edge_stream = EdgeExtractor(out_channels=16)
 
-        # 2. Context Bridge
+        # 2. Cầu nối ngữ cảnh
         self.context = StripPooling(512)
         if self.use_palette_attention:
             self.palette_attention = ColorPaletteCrossAttention(512, num_queries=num_palette_queries)
         else:
             self.palette_attention = None
 
-        # 3. Edge-Gated Decoders
+        # 3. Bộ giải mã có cổng biên
         self.d4 = EdgeGatedDecoderBlock(512, 256, 256)
         self.d3 = EdgeGatedDecoderBlock(256, 128, 128)
         self.d2 = EdgeGatedDecoderBlock(128, 64, 64)
         self.d1 = EdgeGatedDecoderBlock(64, 64, 32)
         self.d0 = EdgeGatedDecoderBlock(32, 1, 32, edge_channels=16)
 
-        # 4. Decoupled Hue-Chroma Heads
+        # 4. Các đầu tách riêng hướng màu và độ đậm màu
         self.hue_head = nn.Sequential(
             nn.Conv2d(32, 32, 3, padding=1, bias=False),
             nn.GroupNorm(8, 32),
@@ -339,11 +339,11 @@ class VietColorNet(nn.Module):
 
 
 class DINOv2SemanticBridge(nn.Module):
-    """Frozen DINOv2-S/14 features, gated into the V6 spatial bottleneck.
+    """Đặc trưng DINOv2-S/14 đóng băng, đưa qua cổng vào nút cổ chai không gian của V6.
 
-    The gate starts at zero so loading a V6 checkpoint preserves its behaviour
-    before V7 fine-tuning.  The official Meta torch-hub implementation is used
-    and its weights are saved inside the resulting V7 checkpoint.
+    Cổng bắt đầu bằng 0 nên nạp checkpoint V6 vẫn giữ nguyên hành vi của nó trước khi
+    tinh chỉnh V7. Dùng bản cài đặt torch-hub chính thức của Meta và trọng số của nó
+    được lưu trong checkpoint V7 kết quả.
     """
 
     def __init__(self, out_channels=512, pretrained=True, frozen=True,
@@ -390,7 +390,7 @@ class DINOv2SemanticBridge(nn.Module):
         return self
 
     def forward(self, gray, output_size):
-        # 252 is divisible by patch size 14 and is close to the 256px training crop.
+        # 252 chia hết cho kích thước patch 14 và gần với vùng cắt huấn luyện 256 px.
         image = F.interpolate(gray, size=(252, 252), mode="bilinear", align_corners=False)
         image = (image - self.dino_mean) / self.dino_std
         if self.frozen:
@@ -410,10 +410,10 @@ class DINOv2SemanticBridge(nn.Module):
 
 
 class VietColorNetV7(VietColorNet):
-    """V7: V6 decoder + DINOv2 semantic bridge + residual Palette MoE.
+    """V7: bộ giải mã V6 + cầu nối ngữ nghĩa DINOv2 + chuyên gia bảng màu (MoE) dạng phần dư.
 
-    Residual experts and semantic fusion are zero-initialised, which makes a
-    partially loaded V6 checkpoint a stable and auditable V7 starting point.
+    Các chuyên gia phần dư và phần trộn ngữ nghĩa được khởi tạo bằng 0, nhờ đó một
+    checkpoint V6 chỉ nạp được một phần vẫn là điểm xuất phát V7 ổn định và kiểm toán được.
     """
 
     def __init__(self, backbone="resnet34", pretrained_encoder=False,
@@ -472,7 +472,7 @@ class VietColorNetV7(VietColorNet):
             self.semantic_bridge.set_warmup_scale(1.0)
 
     def decode_features(self, luminance):
-        """Shared encoder/decoder trunk: 32-channel full-resolution features and global scale."""
+        """Thân mã hóa/giải mã dùng chung: đặc trưng 32 kênh ở độ phân giải đầy đủ và hệ số tỉ lệ toàn cục."""
         edge_feat = self.edge_stream(luminance)
         gray = ((luminance + 1.0) * 0.5).repeat(1, 3, 1, 1)
         x0 = self.stem((gray - self.mean) / self.std)
@@ -514,15 +514,15 @@ class VietColorNetV7(VietColorNet):
 
 
 class VietColorNetV14(VietColorNetV7):
-    """V14: the V7 trunk with a classification colour head.
+    """V14: thân V7 với đầu màu dạng phân loại.
 
-    Regression heads (V5-V13) minimise distance to the true ab, so when an object
-    may be red or green they predict the mean of the two, a desaturated yellow-brown.
-    V14 predicts a probability for each of ``num_color_bins`` quantised ab colours
-    (Zhang et al., "Colorful Image Colorization", ECCV 2016) and decodes it with the
-    annealed mean: sharpen the distribution with temperature T, then take its mean,
-    which keeps the chosen mode vivid without the speckle of a plain argmax.
-    Logits are computed at half resolution to fit a 6 GB GPU at 512 px.
+    Các đầu hồi quy (V5-V13) cực tiểu hóa khoảng cách tới ab thật, nên khi một vật có thể
+    đỏ hoặc xanh lá chúng dự đoán trung bình của hai màu, một màu vàng nâu nhạt.
+    V14 dự đoán xác suất cho từng màu ab đã lượng tử hóa trong ``num_color_bins`` lớp
+    (Zhang và cộng sự, "Colorful Image Colorization", ECCV 2016) và giải mã bằng
+    trung bình có ủ nhiệt: làm nhọn phân phối bằng nhiệt độ T rồi lấy trung bình,
+    giữ màu được chọn rực mà không bị lốm đốm như argmax thuần.
+    Logit được tính ở nửa độ phân giải để vừa GPU 6 GB ở 512 px.
     """
 
     def __init__(self, num_color_bins=259, temperature=0.38, logits_stride=2, **kwargs):
@@ -535,8 +535,8 @@ class VietColorNetV14(VietColorNetV7):
             nn.Conv2d(96, 96, 3, padding=1, bias=False), nn.GroupNorm(8, 96), nn.SiLU(inplace=True),
             nn.Conv2d(96, self.num_color_bins, 1),
         )
-        # Normalised ab centre of each colour class; filled by set_color_bins() before training
-        # and restored from the checkpoint at inference.
+        # Tâm ab đã chuẩn hóa của từng lớp màu; được điền bởi set_color_bins() trước khi huấn luyện
+        # và khôi phục từ checkpoint khi suy luận.
         self.register_buffer("color_bin_centers", torch.zeros(self.num_color_bins, 2))
         self.last_color_logits = None
 

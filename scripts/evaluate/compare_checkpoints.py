@@ -41,7 +41,7 @@ GROUPS = {
 
 
 def load_set(name, stride, max_side):
-    """Return a list of RGB uint8 images for an evaluation set."""
+    """Trả về danh sách ảnh RGB uint8 cho một tập đánh giá."""
     if name.startswith("modern"):
         split = name.split("-")[1]
         rows = list(csv.DictReader(open(ROOT / "data/protocols/vietnam_modern_v9" / f"{split}.csv",

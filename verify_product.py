@@ -1,4 +1,4 @@
-"""Verify files and checkpoint integrity required by the local still-image product."""
+"""Kiểm tra các file và tính toàn vẹn checkpoint mà sản phẩm ảnh tĩnh chạy cục bộ cần."""
 import argparse
 import json
 import sys

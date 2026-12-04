@@ -1,11 +1,10 @@
-"""Extend the V9 modern protocol with licensed Vietnamese military photographs (V11).
+"""Mở rộng giao thức hiện đại V9 bằng ảnh quân đội Việt Nam có giấy phép (V11).
 
-Images come from ``collect_wikimedia_vietnam.py`` run on Vietnam People's Army
-categories. Commons categories also hold flags, insignia, camouflage swatches,
-maps and scanned documents, which teach nothing about photographic colour, so
-only photographs are kept: no graphic keywords in the title/description, not a
-PNG, and colours not concentrated in a small palette. Validation and test stay
-exactly those of V9; military images are removed when near-identical to them.
+Ảnh lấy từ ``collect_wikimedia_vietnam.py`` chạy trên các hạng mục Quân đội nhân dân Việt Nam.
+Các hạng mục Commons cũng chứa cờ, phù hiệu, mẫu ngụy trang, bản đồ và tài liệu scan, những thứ
+không dạy gì về màu của ảnh chụp, nên chỉ giữ ảnh chụp: không có từ khóa đồ họa trong
+tiêu đề/mô tả, không phải PNG, và màu không tập trung trong một bảng màu nhỏ. Validation và
+test giữ nguyên như V9; ảnh quân đội gần giống chúng sẽ bị loại.
 """
 import argparse
 import json
@@ -33,7 +32,7 @@ GRAPHIC_WORDS = re.compile(
 
 
 def mean_chroma(path):
-    """Mean Lab chroma; black-and-white or sepia scans sit below ~5 and teach desaturation."""
+    """Độ đậm màu Lab trung bình; ảnh scan đen trắng hoặc sepia thấp hơn khoảng 5 và dạy mô hình tô nhạt."""
     with Image.open(path) as image:
         image = image.convert("RGB")
         image.thumbnail((256, 256))
@@ -43,7 +42,7 @@ def mean_chroma(path):
 
 
 def palette_concentration(path):
-    """Share of pixels covered by the 16 most frequent 15-bit colours (graphics are near 1)."""
+    """Tỉ lệ điểm ảnh được phủ bởi 16 màu 15-bit xuất hiện nhiều nhất (đồ họa gần bằng 1)."""
     with Image.open(path) as image:
         image = image.convert("RGB")
         image.thumbnail((256, 256))
@@ -89,7 +88,7 @@ def main():
             rows.append({"source": "vietnam_military", "fileName": item["title"],
                          "video": f"Commons-{item['source_category']}",
                          "colorPath": item["local_path"], "grayPath": ""})
-            # Recompute with the same dHash as the V9 evaluation hashes (the crawler uses its own).
+            # Tính lại bằng cùng dHash với các hash đánh giá của V9 (bộ thu thập dùng dHash riêng).
             hashes.append(describe(path)[1])
     near = near_any(np.asarray(hashes, dtype=np.uint64), eval_hashes, args.near_duplicate_distance)
     rejected["near_eval"] = int(near.sum())

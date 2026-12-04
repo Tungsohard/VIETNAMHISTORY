@@ -499,7 +499,7 @@ def create_demo(engines, output_dir, max_video_minutes=10.0, enable_video=False)
 
     with gr.Blocks(title="Sắc Việt · Phục Chế Ảnh Tư Liệu", theme=theme, css=CSS) as demo:
         with gr.Column(elem_classes=["app-shell"]):
-            # Top Banner Hero
+            # Banner đầu trang (hero)
             gr.HTML(f"""
             <div class="brand-hero">
               <div class="brand-title-wrap">

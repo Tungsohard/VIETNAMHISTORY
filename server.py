@@ -31,14 +31,14 @@ WEB = ROOT / "web"
 EXAMPLES = ROOT / "examples"
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 MAX_SIDE = 2400
-MAX_PIXELS = legacy_demo.MAX_IMAGE_PIXELS   # 40 megapixels, same limit as the Gradio demo
+MAX_PIXELS = legacy_demo.MAX_IMAGE_PIXELS   # 40 megapixel, cùng giới hạn với bản demo Gradio
 MODES = {"natural", "modern", "vivid"}
 RESULT_TTL_SECONDS = 3600
 RATINGS = {"yes", "ok", "no"}                 # đúng rồi / cũng được / chưa đúng
 AREAS = ("sky", "plants", "skin", "clothes", "bleeding", "other")
 
-# Only greyscale archive photos are listed; captions describe what is visible (no names or dates
-# are asserted because the sample files carry no verified provenance).
+# Chỉ liệt kê ảnh lưu trữ xám; chú thích mô tả những gì nhìn thấy (không khẳng định tên hay ngày
+# vì các file mẫu không có nguồn gốc đã được xác minh).
 EXAMPLE_INFO = {
     "pho_phuong_mien_bac_1973": "Phố phường miền Bắc",
     "pho_moi_nam_dinh_1963": "Dãy phố ven sông",
@@ -49,7 +49,7 @@ EXAMPLE_INFO = {
 
 
 def release_gpu():
-    """Hand cached GPU memory back after a request, so a 6 GB card is not held at its peak while idle."""
+    """Trả bộ nhớ GPU đang đệm sau mỗi yêu cầu, để card 6 GB không bị giữ ở mức đỉnh khi rảnh."""
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
@@ -57,10 +57,10 @@ def release_gpu():
 def create_app(engines, output_dir, feedback_dir=None, password=None):
     output_dir.mkdir(parents=True, exist_ok=True)
     feedback_dir = feedback_dir or output_dir / "feedback"
-    recent = {}       # result id -> how it was made; the server, not the browser, is the source of these facts
+    recent = {}       # id kết quả -> cách nó được tạo; máy chủ, không phải trình duyệt, là nguồn của các thông tin này
     default_key = "vietcolornet" if "vietcolornet" in engines else next(iter(engines))
     lock = threading.Lock()
-    feedback_lock = threading.Lock()    # separate, so a rating never waits for a running colourisation
+    feedback_lock = threading.Lock()    # tách riêng, để việc đánh giá không bao giờ phải chờ một lần tô màu đang chạy
     app = FastAPI(title="Sắc Việt", docs_url=None, redoc_url=None, openapi_url=None)
     if password:
         share.require_password(app, password)
@@ -94,7 +94,7 @@ def create_app(engines, output_dir, feedback_dir=None, password=None):
     def prepare(raw):
         try:
             image = Image.open(io.BytesIO(raw))
-            pixels = image.width * image.height      # read from the header, before the image is decoded
+            pixels = image.width * image.height      # đọc từ header, trước khi ảnh được giải mã
         except Exception:
             raise HTTPException(400, "Không đọc được ảnh. Hãy dùng JPG, PNG hoặc WebP.")
         if pixels > MAX_PIXELS:
@@ -138,7 +138,7 @@ def create_app(engines, output_dir, feedback_dir=None, password=None):
     @app.post("/api/feedback")
     def feedback(result_id: str = Form(...), rating: str = Form(...), areas: str = Form(""),
                  consent: bool = Form(False)):
-        """Store one rating per result. Images are copied only with consent; sending again replaces the answer."""
+        """Lưu một đánh giá cho mỗi kết quả. Ảnh chỉ được sao chép khi có đồng ý; gửi lại sẽ thay câu trả lời."""
         info = recent.get(result_id)
         if info is None or not re.fullmatch(r"[0-9a-f]{12}", result_id):
             raise HTTPException(404, "Kết quả này đã hết hạn. Hãy tô màu lại rồi đánh giá.")
@@ -158,7 +158,7 @@ def create_app(engines, output_dir, feedback_dir=None, password=None):
                     shutil.copyfile(output_dir / f"web_{name}", images / name)
                 saved = True
             elif not consent:
-                for name in names:                       # consent withdrawn on a second submission
+                for name in names:                       # đồng ý bị rút lại ở lần gửi thứ hai
                     (images / name).unlink(missing_ok=True)
             else:
                 saved = all((images / name).is_file() for name in names)
@@ -172,7 +172,7 @@ def create_app(engines, output_dir, feedback_dir=None, password=None):
 
     @app.get("/api/example/{name}")
     def example(name: str, mode: str = "modern"):
-        """Colourised example, cached so the landing page does not recompute it."""
+        """Ví dụ đã tô màu, có lưu đệm để trang chủ không phải tính lại."""
         path = EXAMPLES / f"{name}.jpg"
         if not path.is_file() or mode not in MODES:
             raise HTTPException(404, "Không có ảnh mẫu này.")
@@ -218,7 +218,7 @@ def main():
     parser.add_argument("--password", default=os.environ.get("SACVIET_PASSWORD"),
                         help="optional shared password; without it anyone who has the link can use the site")
     args = parser.parse_args()
-    if args.share and not share.find_cloudflared():          # fail before the slow model loading
+    if args.share and not share.find_cloudflared():          # báo lỗi trước khi nạp mô hình chậm
         parser.error("cloudflared is not installed: winget install --id Cloudflare.cloudflared")
 
     engines = legacy_demo.load_engines(args)

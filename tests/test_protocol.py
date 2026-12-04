@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def needs_data(*files):
-    """Skip a test when its data files are missing (the data folder is not stored in Git)."""
+    """Bỏ qua một bài kiểm thử khi thiếu file dữ liệu (thư mục data không lưu trong Git)."""
     missing = [f for f in files if not (ROOT / f).exists()]
     return unittest.skipIf(bool(missing), "data not present: " + ", ".join(missing))
 
 
 class ProtocolTests(unittest.TestCase):
     def require_sources(self, manifest):
-        """Skip image-loading checks when a protocol's raw source folders are not on this machine."""
+        """Bỏ qua kiểm tra nạp ảnh khi thư mục nguồn thô của một giao thức không có trên máy này."""
         missing = [name for name, info in manifest["sources"].items() if not Path(info["root"]).is_dir()]
         if missing:
             self.skipTest(f"local source data not present: {', '.join(sorted(missing))}")

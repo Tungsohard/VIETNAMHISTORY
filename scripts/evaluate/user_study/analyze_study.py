@@ -1,8 +1,8 @@
-"""Analyse the survey: how often each model is picked, with a participant-level bootstrap interval (one
-person's answers are correlated), paired differences and a sign-flip test. Chance is 1/3.
-Reads participant JSON files or the CSV exported from the Google Form.
+"""Phân tích khảo sát: mỗi mô hình được chọn bao nhiêu lần, kèm khoảng bootstrap ở mức người tham gia
+(câu trả lời của một người có tương quan với nhau), hiệu theo cặp và kiểm định đảo dấu. Mức ngẫu nhiên là 1/3.
+Đọc các file JSON của người tham gia hoặc file CSV xuất từ Google Form.
 
-Run: python scripts/evaluate/user_study/analyze_study.py build/user_study/key.json answers.csv
+Chạy: python scripts/evaluate/user_study/analyze_study.py build/user_study/key.json answers.csv
 """
 import argparse
 import csv
@@ -20,7 +20,7 @@ GROUPS = ("archive", "film", "modern")
 
 
 def read_responses(path):
-    """Yield (label, response dict) from a participant JSON file or a Google Forms CSV export."""
+    """Sinh (nhãn, dict phản hồi) từ một file JSON của người tham gia hoặc file CSV xuất từ Google Forms."""
     path = Path(path)
     if path.suffix.lower() != ".csv":
         yield path.name, json.loads(path.read_text(encoding="utf-8"))
@@ -57,7 +57,7 @@ def load(key_path, response_paths):
 
 
 def votes(key, participants, question, group=None):
-    """Matrix [participant, model] with the share of that participant's answers choosing the model."""
+    """Ma trận [người tham gia, mô hình] với tỉ lệ câu trả lời của người đó chọn mô hình ấy."""
     codes = [c for c in key if group is None or key[c]["group"] == group]
     matrix = np.zeros((len(participants), len(MODELS)))
     for i, answers in enumerate(participants):
@@ -74,7 +74,7 @@ def bootstrap_interval(values, resamples, rng):
 
 
 def sign_flip_p(diff, resamples, rng):
-    """Two-sided p-value for mean(diff) == 0 by randomly flipping each participant's sign."""
+    """p-value hai phía cho giả thuyết mean(diff) == 0 bằng cách đảo dấu ngẫu nhiên của từng người tham gia."""
     observed = abs(diff.mean())
     flips = rng.choice([-1.0, 1.0], size=(resamples, len(diff)))
     return float(((np.abs((flips * diff).mean(axis=1)) >= observed - 1e-12).sum() + 1) / (resamples + 1))

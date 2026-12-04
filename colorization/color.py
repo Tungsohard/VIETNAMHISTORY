@@ -4,11 +4,11 @@ import torch
 
 
 def degrade_luminance(luminance, rng=np.random):
-    """Simulate archival damage on L (0..100) only; the ab target stays clean.
+    """Giả lập hư hại của ảnh tư liệu chỉ trên kênh L (0..100); đáp án ab giữ nguyên sạch.
 
-    Old photographs and film scans are faded, blurred, noisy and JPEG-compressed.
-    Training on these inputs teaches the model to colour degraded scans instead
-    of only clean digital photographs.
+    Ảnh chụp cũ và phim scan thường bị phai màu, mờ, nhiễu hạt và nén JPEG.
+    Huấn luyện trên các đầu vào này giúp mô hình tô được ảnh scan xuống cấp
+    thay vì chỉ ảnh số sạch.
     """
     L = luminance.astype(np.float32)
     height, width = L.shape

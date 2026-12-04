@@ -3,14 +3,14 @@
 const $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* không dùng được bộ nhớ trình duyệt */ } },
 };
 
 let file = null;
 let lastResult = null;
 let maxBytes = 15 * 1024 * 1024;
 
-/* ---------- Theme ---------- */
+/* ---------- Giao diện sáng/tối ---------- */
 $("theme-toggle").addEventListener("click", () => {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -18,7 +18,7 @@ $("theme-toggle").addEventListener("click", () => {
   store.set("sacviet-theme", root.dataset.theme);
 });
 
-/* ---------- Before/after slider ---------- */
+/* ---------- Thanh trượt so sánh trước/sau ---------- */
 function initCompare(box) {
   const range = box.querySelector(".cmp-range");
   const set = (v) => box.style.setProperty("--pos", `${v}%`);
@@ -40,14 +40,10 @@ function sweep(box) {
   requestAnimationFrame(tick);
 }
 
-/* ---------- Status & examples ---------- */
+/* ---------- Trạng thái và ảnh mẫu ---------- */
 async function loadStatus() {
-  const chip = $("status-chip");
   try {
     const s = await (await fetch("/api/status")).json();
-    chip.classList.add("ok");
-    $("status-text").textContent = `${s.device}${s.sam ? " · SAM bật" : ""}`;
-    chip.title = s.model;
     maxBytes = s.max_upload_mb * 1024 * 1024;
     $("max-mb").textContent = s.max_upload_mb;
     const select = $("model");
@@ -56,8 +52,7 @@ async function loadStatus() {
     renderGallery(s.examples);
     loadHero(s.examples);
   } catch (e) {
-    chip.classList.add("bad");
-    $("status-text").textContent = "Chưa kết nối máy chủ";
+    hint("Chưa kết nối được máy chủ.", true);
   }
 }
 
@@ -94,7 +89,7 @@ async function loadHero(examples) {
   }
 }
 
-/* ---------- Upload ---------- */
+/* ---------- Tải ảnh lên ---------- */
 const drop = $("drop"), input = $("file");
 drop.addEventListener("click", () => input.click());
 drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
@@ -124,7 +119,7 @@ function setFile(f) {
 
 $("strength").addEventListener("input", (e) => { $("strength-out").textContent = `${Number(e.target.value).toFixed(2)}×`; });
 
-/* ---------- Colorize ---------- */
+/* ---------- Tô màu ---------- */
 let timer = null;
 function setBusy(on) {
   $("busy").hidden = !on;
@@ -174,7 +169,7 @@ function showResult(r) {
   resetFeedback();
 }
 
-/* ---------- Feedback ---------- */
+/* ---------- Phản hồi ---------- */
 const fbForm = $("feedback");
 
 function fbStatus(text, error = false) {
@@ -221,7 +216,7 @@ fbForm.addEventListener("submit", async (e) => {
   }
 });
 
-/* ---------- Download comparison & lightbox ---------- */
+/* ---------- Tải ảnh so sánh và xem phóng to ---------- */
 function loadImg(src) {
   return new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
 }

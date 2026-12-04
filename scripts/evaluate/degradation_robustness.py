@@ -1,12 +1,12 @@
-"""How much does a model's colour error grow when the greyscale input is damaged like an old photo
-(blur, grain, fade, scratches, JPEG)?
+"""Sai số màu của mô hình tăng bao nhiêu khi ảnh xám đầu vào bị hư hại như ảnh cũ
+(mờ, nhiễu hạt, phai màu, vết xước, JPEG)?
 
-The predicted L* is replaced by the true L* before scoring, so only colour errors count.
-Decided before running: "historical" counts as more robust than DDColor if, at the medium and severe
-levels on a test set, its error grows less and the 95% interval of the paired difference excludes 0
-(4 tests, Holm-corrected). Everything else is reported without a claim.
+L* dự đoán được thay bằng L* thật trước khi chấm điểm, nên chỉ có sai số màu được tính.
+Quyết định trước khi chạy: "historical" được coi là bền hơn DDColor nếu, ở mức vừa và nặng
+trên một tập test, sai số của nó tăng ít hơn và khoảng tin cậy 95% của hiệu theo cặp không chứa 0
+(4 phép kiểm, hiệu chỉnh Holm). Mọi kết quả khác chỉ được báo cáo, không kết luận.
 
-Run: python scripts/evaluate/degradation_robustness.py historical=<checkpoint> ddcolor=@selection
+Chạy: python scripts/evaluate/degradation_robustness.py historical=<checkpoint> ddcolor=@selection
 """
 import argparse
 import json
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from compare_checkpoints import ROOT, load_set  # noqa: E402
 from statistical_comparison import BLOCK, block_permutation_p, grey_input, holm, interval, load_engine  # noqa: E402
 
-LEVELS = {  # blur sigma, noise sigma, contrast, lift, scratches, jpeg quality
+LEVELS = {  # sigma làm mờ, sigma nhiễu, tương phản, độ nâng, vết xước, chất lượng jpeg
     "clean": None,
     "mild": dict(blur=1.0, noise=4.0, contrast=0.90, lift=6.0, scratches=0, jpeg=70),
     "medium": dict(blur=2.0, noise=9.0, contrast=0.75, lift=12.0, scratches=3, jpeg=40),
@@ -37,7 +37,7 @@ CRITERION = ("decided before running: 'historical' is more robust than DDColor i
 
 
 def degrade(grey_rgb, level, seed):
-    """Deterministically degrade a greyscale RGB image like an old photograph."""
+    """Làm hư hại một ảnh RGB xám theo cách xác định (có seed) giống một tấm ảnh cũ."""
     params = LEVELS[level]
     if params is None:
         return grey_rgb
@@ -46,9 +46,9 @@ def degrade(grey_rgb, level, seed):
     height, width = g.shape
     if params["blur"] > 0:
         g = cv2.GaussianBlur(g, (0, 0), params["blur"])
-    g = 128.0 + (g - 128.0) * params["contrast"] + params["lift"]           # fade
-    g = g + rng.normal(0.0, params["noise"], g.shape)                        # grain
-    for _ in range(params["scratches"]):                                     # vertical scratches
+    g = 128.0 + (g - 128.0) * params["contrast"] + params["lift"]           # phai màu
+    g = g + rng.normal(0.0, params["noise"], g.shape)                        # nhiễu hạt
+    for _ in range(params["scratches"]):                                     # vết xước dọc
         x = int(rng.integers(0, width))
         y0 = int(rng.integers(0, height // 2))
         y1 = int(rng.integers(y0 + height // 4, height))
@@ -63,7 +63,7 @@ def colour_metrics(engine, rgb, degraded):
     result = np.asarray(engine.colorize_pil(Image.fromarray(degraded), 1.0))
     truth = cv2.cvtColor(rgb.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
     pred = cv2.cvtColor(result.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
-    pred[..., 0] = truth[..., 0]                         # score colour only
+    pred[..., 0] = truth[..., 0]                         # chỉ chấm điểm màu
     error = np.abs(pred[..., 1:] - truth[..., 1:]).mean(axis=-1)
     edges = cv2.dilate(cv2.Canny(np.clip(truth[..., 0] * 2.55, 0, 255).astype(np.uint8), 80, 160),
                        np.ones((5, 5), np.uint8)) > 0
@@ -126,7 +126,7 @@ def main():
                 inc = {n: values[s][n][level]["delta_e_colour"] - values[s][n]["clean"]["delta_e_colour"] for n in names}
                 b = "ddcolor"
                 for a in (n for n in names if n != b):
-                    diff = inc[a] - inc[b]              # negative = a degrades less than b
+                    diff = inc[a] - inc[b]              # âm = a suy giảm ít hơn b
                     pair = {"a": a, "b": b, "mean_diff": float(diff.mean()),
                             "ci95": interval(diff, BLOCK[s], args.resamples, rng),
                             "block_perm_p": block_permutation_p(diff, BLOCK[s], args.permutations, rng)}

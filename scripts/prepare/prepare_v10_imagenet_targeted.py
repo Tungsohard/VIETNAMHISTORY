@@ -1,14 +1,14 @@
-"""Select ImageNet64 training images of military and Vietnam-relevant classes for V10.
+"""Chọn ảnh huấn luyện ImageNet64 của các lớp quân sự và liên quan đến Việt Nam cho V10.
 
-V9 (modern Vietnamese photographs only) colours uniforms, tanks and artillery
-brown because those objects are almost absent from its data. V10 replays the
-ImageNet classes that contain them. Labels come from the raw Downsampled
-ImageNet batches; label k maps to line k of ``map_clsloc.txt``.
+V9 (chỉ ảnh hiện đại của Việt Nam) tô quân phục, xe tăng và pháo thành màu nâu vì các vật
+thể đó gần như vắng mặt trong dữ liệu của nó. V10 phát lại (replay) các lớp ImageNet có
+chứa chúng. Nhãn lấy từ các lô Downsampled ImageNet thô; nhãn k ứng với dòng k của
+``map_clsloc.txt``.
 
-Outputs (next to the v3 manifest):
-- ``train_labels_v3.npy``: label of every row of every shard (cached).
-- ``imagenet_targeted_v10.npy``: shuffled (shard, row) pairs of the chosen classes.
-- ``imagenet_targeted_v10.json``: manifest readable by ``ImageNetDataset``.
+Đầu ra (cạnh manifest v3):
+- ``train_labels_v3.npy``: nhãn của mọi dòng trong mọi shard (được lưu đệm).
+- ``imagenet_targeted_v10.npy``: các cặp (shard, dòng) đã xáo trộn của các lớp được chọn.
+- ``imagenet_targeted_v10.json``: manifest mà ``ImageNetDataset`` đọc được.
 """
 import argparse
 import json
@@ -26,11 +26,11 @@ from colorization.data import sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 CLASSES = {
-    # military
+    # quân sự
     231: "warplane", 249: "half_track", 250: "tank", 264: "amphibian", 269: "jeep",
     539: "cannon", 540: "assault_rifle", 541: "rifle", 542: "projectile",
     778: "crash_helmet", 866: "military_uniform",
-    # Vietnamese countryside, streets and landmarks
+    # Nông thôn, đường phố và địa danh Việt Nam
     108: "ox", 162: "water_buffalo", 989: "thatch", 359: "cliff", 360: "valley",
     361: "alp", 366: "lakeside", 367: "seashore", 826: "paddle", 244: "liner",
     235: "fireboat", 254: "bicycle-built-for-two", 260: "motor_scooter", 277: "moped",

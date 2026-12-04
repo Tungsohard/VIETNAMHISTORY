@@ -1,7 +1,7 @@
-"""Download the two VietColorNet checkpoints (inference weights) from the GitHub Release of this repo.
+"""Tải hai checkpoint VietColorNet (trọng số suy luận) từ GitHub Release của repo này.
 
-Files go to checkpoints/models/ and are checked against the SHA-256 listed below.
-Run: python scripts/prepare/download_vietcolornet.py
+File được đặt vào checkpoints/models/ và được kiểm tra với SHA-256 ghi bên dưới.
+Chạy: python scripts/prepare/download_vietcolornet.py
 """
 import argparse
 import hashlib
@@ -40,7 +40,7 @@ def download(name, expected):
 
 
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()   # only --help; nothing is configurable
+    argparse.ArgumentParser(description=__doc__).parse_args()   # chỉ có --help; không có gì để cấu hình
     for file_name, sha in FILES.items():
         download(file_name, sha)
 

@@ -1,10 +1,10 @@
-"""Optical-flow temporal stabilization for frame-wise color predictions."""
+"""Ổn định theo thời gian bằng luồng quang học cho dự đoán màu từng khung hình."""
 import cv2
 import numpy as np
 
 
 class TemporalABStabilizer:
-    """Blend aligned prior chroma into stable regions while resetting on scene cuts."""
+    """Trộn độ đậm màu của khung trước đã căn chỉnh vào các vùng ổn định, và đặt lại khi đổi cảnh."""
 
     def __init__(self, strength=0.55, scene_cut_threshold=32.0, confidence_threshold=28.0):
         if not 0.0 <= strength <= 0.9:
@@ -27,7 +27,7 @@ class TemporalABStabilizer:
         elif np.mean(np.abs(gray.astype(np.float32) - self.previous_gray.astype(np.float32))) >= self.scene_cut_threshold:
             stable = current_ab
         else:
-            # Backward flow maps each current pixel to its location in the prior frame.
+            # Luồng ngược ánh xạ mỗi điểm ảnh hiện tại tới vị trí của nó trong khung hình trước.
             flow = cv2.calcOpticalFlowFarneback(
                 gray, self.previous_gray, None, 0.5, 3, 15, 3, 5, 1.2, 0
             )
@@ -51,7 +51,7 @@ class TemporalABStabilizer:
 
 def warp_error(previous_luminance, current_luminance, previous_ab, current_ab,
                confidence_threshold=28.0):
-    """Return flow-aligned chroma MAE for non-cut consecutive frames."""
+    """Trả về MAE độ đậm màu sau khi căn chỉnh theo luồng, cho các khung liên tiếp không đổi cảnh."""
     previous_gray = np.clip(previous_luminance * 2.55, 0, 255).astype(np.uint8)
     current_gray = np.clip(current_luminance * 2.55, 0, 255).astype(np.uint8)
     flow = cv2.calcOpticalFlowFarneback(

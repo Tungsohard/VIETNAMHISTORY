@@ -1,11 +1,11 @@
-"""Object regions from Segment Anything (SAM) for bleed-free colour refinement.
+"""Vùng vật thể từ Segment Anything (SAM) để tinh chỉnh màu không lem.
 
-SAM (Kirillov et al., 2023, Apache-2.0) is used only as a segmenter: it says
-where one object ends and the next begins, never which colour anything is.
-The stock ``SamAutomaticMaskGenerator`` spends most of its time run-length
-encoding thousands of full-resolution masks on the CPU; this module keeps the
-whole grid decode, quality filtering and duplicate suppression on the GPU at
-SAM's 256x256 mask resolution and only upsamples the masks it keeps.
+SAM (Kirillov và cộng sự, 2023, Apache-2.0) chỉ được dùng làm bộ tách vùng: nó cho biết
+một vật kết thúc và vật kế tiếp bắt đầu ở đâu, không bao giờ cho biết màu của vật nào.
+``SamAutomaticMaskGenerator`` gốc tốn phần lớn thời gian để mã hóa chạy-độ-dài hàng nghìn
+mặt nạ độ phân giải đầy đủ trên CPU; module này giữ toàn bộ việc giải mã lưới, lọc chất
+lượng và loại trùng trên GPU ở độ phân giải mặt nạ 256x256 của SAM và chỉ phóng to các
+mặt nạ được giữ lại.
 """
 import threading
 from pathlib import Path
@@ -20,7 +20,7 @@ DEFAULT_CHECKPOINT = Path(__file__).resolve().parents[1] / "checkpoints" / "pret
 
 
 def _fill_uncovered(labels, min_fraction=0.0005):
-    """Give every connected uncovered area its own id so colour cannot leak into it either."""
+    """Gán id riêng cho mọi vùng liên thông chưa được phủ để màu cũng không lan vào đó được."""
     uncovered = (labels < 0).astype(np.uint8)
     if not uncovered.any():
         return labels
@@ -50,7 +50,7 @@ class ObjectSegmenter:
 
     @classmethod
     def try_create(cls, checkpoint=DEFAULT_CHECKPOINT, device=None):
-        """Return a segmenter, or ``None`` when the package or weights are unavailable."""
+        """Trả về bộ tách vùng, hoặc ``None`` nếu thiếu gói hoặc trọng số."""
         try:
             if not Path(checkpoint).is_file():
                 return None
@@ -60,17 +60,17 @@ class ObjectSegmenter:
 
     @torch.inference_mode()
     def labels(self, rgb):
-        """Integer object id per pixel of ``rgb`` (uint8 HxWx3); -1 where no object was found."""
+        """Id vật thể (số nguyên) cho từng điểm ảnh của ``rgb`` (uint8 HxWx3); -1 nơi không tìm thấy vật thể."""
         height, width = rgb.shape[:2]
-        # The mask decoder copies the image embedding once per prompt; small FP16 batches
-        # keep that copy inside a 6 GB laptop GPU instead of spilling to shared memory.
+        # Bộ giải mã mặt nạ sao chép embedding ảnh một lần cho mỗi prompt; các lô FP16 nhỏ
+        # giữ bản sao đó trong GPU laptop 6 GB thay vì tràn sang bộ nhớ dùng chung.
         with self._lock, torch.autocast(self.device.type, dtype=torch.float16,
                                         enabled=self.device.type == "cuda"):
             self.predictor.set_image(np.ascontiguousarray(rgb))
             logits, scores = self._grid_masks(height, width, self._grid(self.points_per_side, height, width),
                                               self.iou_threshold, self.stability_threshold)
-            # Second pass: a denser grid, but only where the first pass found no object.
-            # Small heads, hair and dark clothing are easily missed by a 20x20 grid.
+            # Lượt thứ hai: lưới dày hơn, nhưng chỉ ở nơi lượt đầu chưa tìm thấy vật thể.
+            # Đầu người nhỏ, tóc và quần áo tối dễ bị lưới 20x20 bỏ sót.
             dense = self._grid(2 * self.points_per_side, height, width)
             if logits is not None:
                 covered = (F.interpolate((logits > 0).any(dim=0)[None, None].float(),
@@ -109,7 +109,7 @@ class ObjectSegmenter:
                 sparse_prompt_embeddings=sparse, dense_prompt_embeddings=dense, multimask_output=True)
             low_res = low_res[..., :valid_h, :valid_w].flatten(0, 1)
             iou = iou.flatten()
-            # Stability: the mask barely changes when the logit threshold moves by +-1.
+            # Độ ổn định: mặt nạ gần như không đổi khi ngưỡng logit dịch đi +-1.
             inner = (low_res > 1.0).sum(dim=(1, 2)).float()
             outer = (low_res > -1.0).sum(dim=(1, 2)).float().clamp_min(1)
             stability = inner / outer
@@ -137,7 +137,7 @@ class ObjectSegmenter:
     def _paint(self, logits, height, width):
         labels = torch.full((height, width), -1, dtype=torch.int32, device=self.device)
         areas = (logits > 0).float().mean(dim=(1, 2))
-        # Large regions first so that smaller, more specific objects inside them win.
+        # Vùng lớn tô trước để các vật nhỏ, cụ thể hơn nằm bên trong chúng thắng.
         for index in torch.argsort(areas, descending=True).tolist():
             mask = F.interpolate(logits[index][None, None], size=(height, width), mode="bilinear",
                                  align_corners=False)[0, 0] > 0

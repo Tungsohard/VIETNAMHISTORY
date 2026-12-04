@@ -1,7 +1,7 @@
-"""Download the official Segment Anything ViT-B checkpoint used for bleed-free colour refinement.
+"""Tải checkpoint Segment Anything ViT-B chính thức dùng để tinh chỉnh màu không lem.
 
-SAM (Kirillov et al., 2023) is released by Meta AI under Apache-2.0. The file name carries
-the first six hex digits of its MD5, which is verified after download.
+SAM (Kirillov và cộng sự, 2023) do Meta AI phát hành theo giấy phép Apache-2.0. Tên file
+mang sáu chữ số hex đầu của MD5, được kiểm tra sau khi tải.
 """
 import argparse
 import hashlib

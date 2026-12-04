@@ -1,8 +1,8 @@
-"""Build the blind survey: 20 greyscale images, each coloured by three models shown in random order.
-Participants pick the most natural and real-looking one. Model names are kept only in key.json,
-which must not be shared. All models use the same pipeline (natural mode + SAM).
+"""Dựng khảo sát mù: 20 ảnh xám, mỗi ảnh được ba mô hình tô màu và hiển thị theo thứ tự ngẫu nhiên.
+Người tham gia chọn ảnh trông tự nhiên và thật nhất. Tên mô hình chỉ được giữ trong key.json,
+file này không được chia sẻ. Mọi mô hình dùng cùng một quy trình (chế độ natural + SAM).
 
-Run: python scripts/evaluate/user_study/build_study.py --output build/user_study
+Chạy: python scripts/evaluate/user_study/build_study.py --output build/user_study
 """
 import argparse
 import json
@@ -33,7 +33,7 @@ def pick(images, count):
 def collect_images():
     items = []
     for path in sorted((ROOT / "examples").glob("*.jpg")):
-        if path.stem == "dai_hoi_3_san_sang_1965":  # a colour film frame, not an archival photograph
+        if path.stem == "dai_hoi_3_san_sang_1965":  # một khung phim màu, không phải ảnh lưu trữ
             continue
         image = Image.open(path).convert("RGB")
         image.thumbnail((MAX_SIDE, MAX_SIDE))
