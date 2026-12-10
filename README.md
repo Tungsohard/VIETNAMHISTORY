@@ -8,7 +8,7 @@ Ba câu hỏi mà đồ án trả lời:
 2. Bước tách vật thể bằng Segment Anything (SAM) có làm màu bớt lem qua ranh giới vật thể không?
 3. Các kết luận có ổn định khi lặp lại huấn luyện và có đứng vững dưới kiểm định thống kê không?
 
-Kết quả tóm tắt (chi tiết ở mục 5): VietColorNet nhỏ hơn và nhanh hơn DDColor khoảng 2,5 lần, và ít sai màu hơn ở vùng biên vật thể trên phim tư liệu. Tuy vậy các độ đo sai số không cho thấy SAM có tác dụng. Màu cây cỏ và bầu trời vẫn là điểm yếu của cả hai mô hình.
+Kết quả tóm tắt (chi tiết ở mục 5): VietColorNet nhỏ hơn DDColor (ít tham số và VRAM hơn), tốc độ suy luận tương đương, và ít sai màu hơn ở vùng biên vật thể trên phim tư liệu. Tuy vậy các độ đo sai số không cho thấy SAM có tác dụng. Màu cây cỏ và bầu trời vẫn là điểm yếu của cả hai mô hình.
 
 ## 1. Chạy thử
 
@@ -74,7 +74,7 @@ ResNet-34, DINOv2 và SAM là các mô hình công khai có sẵn, không phải
 
 ### 2.3 Hai mô hình VietColorNet
 
-Hai mô hình dùng chung kiến trúc và khác nhau ở dữ liệu huấn luyện. "Tươi" (`vietcolornet_vivid.pth`) được huấn luyện trên ảnh màu hiện đại Việt Nam, ảnh quân đội và một tập con ImageNet, qua nhiều vòng thực nghiệm trước đó (các config V6 refined, V8, V9, V10, V12 vẫn ở `configs/`). "Lịch sử" (`vietcolornet_historical.pth`) khởi tạo từ "Tươi" rồi tinh chỉnh thêm với khung hình phim tư liệu.
+Hai mô hình dùng chung kiến trúc và khác nhau ở dữ liệu huấn luyện. "Tươi" (`vietcolornet_vivid.pth`) được huấn luyện trên ảnh màu hiện đại Việt Nam, ảnh quân đội và một tập con ImageNet, qua nhiều vòng thực nghiệm trước đó (các config V9, V10, V12 vẫn ở `configs/`). "Lịch sử" (`vietcolornet_historical.pth`) khởi tạo từ "Tươi" rồi tinh chỉnh thêm với khung hình phim tư liệu.
 
 Tinh chỉnh "Lịch sử" chạy ở 384 px, BF16, batch hiệu dụng 16, tốc độ học 1,5×10⁻⁵, tối đa 6 epoch, 6.000 mẫu mỗi epoch, với trọng số lấy mẫu: Viet-Cultural-VQA 0,36, ImageNet chọn lọc 0,18, ảnh quân đội 0,16, KTVIC 0,15, ViCoW 0,10, Wikimedia 0,05. Huấn luyện dừng sớm sau epoch 3 vì điểm validation (cân bằng theo nguồn, không tính tập ViCoW validation) không cải thiện trong 3 epoch liên tiếp, và epoch 3 là bản được phát hành: nó có loss thấp nhất trên phim validation, dù điểm tổng hợp không vượt checkpoint xuất phát.
 
@@ -159,7 +159,7 @@ Cả ba mô hình đều làm cây cỏ và bầu trời mất màu xanh, và da
 
 Ảnh test được làm xuống cấp theo ba mức (nhẹ, vừa, nặng) bằng cách làm mờ, thêm nhiễu hạt, giảm tương phản, thêm vết xước dọc và nén JPEG mạnh; sai số được chấm chỉ trên màu (độ sáng dự đoán được thay bằng độ sáng thật). Tiêu chí được đặt trước khi chạy: "Lịch sử" bền hơn DDColor nếu ở mức vừa và nặng, trên mỗi tập, sai số tăng ít hơn và khoảng tin cậy của chênh lệch loại được 0 (4 phép kiểm). Chỉ một phép đạt: ảnh hiện đại, mức vừa (−0,63 ΔE, p = 0,003). Ảnh hiện đại mức nặng không khác biệt, và trên phim "Lịch sử" kém bền hơn (sai số tăng thêm +2,35 ở mức vừa và +3,06 ở mức nặng so với DDColor). Trên phim, sai số của DDColor còn giảm khi ảnh phai (11,37 → 9,92), có thể vì đầu ra của nó nhạt đi và gần màu phim cũ hơn; đây là suy đoán từ số đo, chưa kiểm chứng.
 
-Về hiệu năng (RTX 3050 6 GB, ảnh 640 px, đầu ra thô, chưa tính SAM): VietColorNet cần 54 ms mỗi ảnh với 48,6 triệu tham số và 373 MB VRAM đỉnh; DDColor cần 133 ms với 55,0 triệu tham số và 430 MB.
+Về hiệu năng (RTX 3050 6 GB, ảnh 640 px, đầu ra thô, chưa tính SAM): VietColorNet cần khoảng 46 ms mỗi ảnh với 48,6 triệu tham số và 373 MB VRAM đỉnh; DDColor cần khoảng 48 ms với 55,0 triệu tham số và 433 MB (trung vị 50 lần đo, script `scripts/evaluate/benchmark_speed.py`, kết quả `outputs/reports/benchmark.json`); tốc độ gần như tương đương.
 
 ## 6. Thảo luận và giới hạn
 

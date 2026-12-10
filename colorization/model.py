@@ -167,9 +167,10 @@ class EdgeGatedDecoderBlock(nn.Module):
 
 class ColorPaletteCrossAttention(nn.Module):
     """Mô-đun Chú ý Chéo Bảng Màu (Color Palette Cross-Attention - CPCA).
-    Chứa K=32 vector truy vấn màu chuẩn tắc (Sky Blue, Tropical Foliage, Olive Khaki, Warm Skin, Red Banner, v.v.).
-    Cho phép các đặc trưng không gian truy vấn và gắn kết trực tiếp với các cụm màu chuẩn,
-    ngăn ngừa hiện tượng suy thoái về màu xám nâu/sepia mờ nhạt (regression-to-the-mean)."""
+    Chứa K=32 vector truy vấn học được, khởi tạo ngẫu nhiên nhỏ (randn × 0,02); chúng không được gán
+    trước tên màu nào, ý nghĩa của từng truy vấn (nếu có) do quá trình huấn luyện quyết định.
+    Mỗi điểm ảnh chú ý tới 32 truy vấn này để lấy thông tin "bảng màu", nhằm hạn chế hiện tượng
+    suy thoái về màu xám nâu/sepia mờ nhạt (regression-to-the-mean)."""
 
     def __init__(self, in_channels=512, num_queries=32):
         super().__init__()
